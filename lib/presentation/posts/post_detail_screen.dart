@@ -4,6 +4,7 @@ import 'package:dio/dio.dart';
 import 'package:eflutter/core/di/injection.dart';
 import 'package:eflutter/data/models/post.dart';
 import 'package:eflutter/data/repositories/post_repository.dart';
+import 'package:eflutter/presentation/ai/ask_ai_selectable_text.dart';
 import 'package:eflutter/presentation/posts/post_card.dart';
 import 'package:eflutter/presentation/posts/post_comments.dart';
 import 'package:eflutter/presentation/posts/post_composer_dialog.dart';
@@ -184,23 +185,27 @@ class _PostDetailViewState extends State<PostDetailView> {
         ),
         const SizedBox(height: 8),
         if (p != null)
-          PostCard(
-            post: p,
-            full: true,
-            readOnly: false,
-            onLike: _like,
-            onPin: _pin,
-            onEdit: _edit,
-            onDelete: _delete,
-            onComment: commentFocus.requestFocus,
-            footer: PostComments(
-              key: ValueKey(p.id),
-              repo: repo,
+          AskAiBrowserMenuScope(
+            child: PostCard(
               post: p,
+              full: true,
+              enableAskAi: true,
               readOnly: false,
-              focus: commentFocus,
-              onCommentAdded: _load,
-              focusCommentId: widget.commentId,
+              onLike: _like,
+              onPin: _pin,
+              onEdit: _edit,
+              onDelete: _delete,
+              onComment: commentFocus.requestFocus,
+              footer: PostComments(
+                key: ValueKey(p.id),
+                repo: repo,
+                post: p,
+                readOnly: false,
+                enableAskAi: true,
+                focus: commentFocus,
+                onCommentAdded: _load,
+                focusCommentId: widget.commentId,
+              ),
             ),
           )
         else if (error != null)

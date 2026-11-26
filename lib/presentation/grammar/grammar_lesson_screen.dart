@@ -1,6 +1,7 @@
 import 'package:eflutter/core/loading/loading_widget.dart';
 import 'package:eflutter/core/di/injection.dart';
 import 'package:eflutter/data/models/grammar/grammar_unit.dart';
+import 'package:eflutter/presentation/ai/ask_ai_selectable_text.dart';
 import 'package:eflutter/presentation/ai/grammar_ai_explain_sheet.dart';
 import 'package:eflutter/presentation/grammar/cubit/grammar_unit_cubit.dart';
 import 'package:flutter/material.dart';
@@ -37,7 +38,8 @@ class _GrammarLessonScreenState extends State<GrammarLessonScreen> {
       value: _cubit,
       child: Scaffold(
         backgroundColor: const Color(0xFFF8F9FD),
-        body: BlocBuilder<GrammarUnitCubit, GrammarUnitState>(
+        body: AskAiBrowserMenuScope(
+          child: BlocBuilder<GrammarUnitCubit, GrammarUnitState>(
           builder: (context, state) {
             return state.when(
               initial: () => const SizedBox(),
@@ -48,6 +50,7 @@ class _GrammarLessonScreenState extends State<GrammarLessonScreen> {
               error: (message) => _buildError(message),
             );
           },
+          ),
         ),
       ),
     );
@@ -308,7 +311,10 @@ class _TheoryText extends StatelessWidget {
         ),
       ));
     }
-    return RichText(text: TextSpan(children: spans));
+    return AskAiSelectableText.rich(
+      TextSpan(children: spans),
+      source: 'grammar',
+    );
   }
 }
 
@@ -371,8 +377,9 @@ class _ExampleCard extends StatelessWidget {
                 ),
                 const SizedBox(width: 12),
                 Expanded(
-                  child: Text(
+                  child: AskAiSelectableText(
                     exampleText,
+                    source: 'grammar',
                     style: const TextStyle(
                       color: Color(0xFF2D2D3A),
                       fontSize: 15,
@@ -534,8 +541,9 @@ class _PracticeEngineState extends State<_PracticeEngine> {
                   ],
                 ),
                 padding: const EdgeInsets.all(24),
-                child: Text(
+                child: AskAiSelectableText(
                   _currentQuestion.question,
+                  source: 'grammar',
                   textAlign: TextAlign.center,
                   style: const TextStyle(
                     fontSize: 20,
@@ -552,6 +560,7 @@ class _PracticeEngineState extends State<_PracticeEngine> {
               ...(_currentQuestion.options.asMap().entries.map(
                 (entry) => _OptionButton(
                   optionText: entry.value,
+                  questionText: _currentQuestion.question,
                   index: entry.key,
                   selectedAnswer: _selectedAnswer,
                   correctAnswer: _currentQuestion.correct,
@@ -731,6 +740,7 @@ class _PracticeEngineState extends State<_PracticeEngine> {
 
 class _OptionButton extends StatefulWidget {
   final String optionText;
+  final String questionText;
   final int index;
   final String? selectedAnswer;
   final String correctAnswer;
@@ -739,6 +749,7 @@ class _OptionButton extends StatefulWidget {
 
   const _OptionButton({
     required this.optionText,
+    required this.questionText,
     required this.index,
     required this.selectedAnswer,
     required this.correctAnswer,
@@ -836,8 +847,11 @@ class _OptionButtonState extends State<_OptionButton>
                   _buildOptionLabel(),
                   const SizedBox(width: 14),
                   Expanded(
-                    child: Text(
+                    child: AskAiSelectableText(
                       widget.optionText,
+                      source: 'grammar',
+                      contextText: 'Question: ${widget.questionText}\nOption: ${widget.optionText}',
+                      onTap: widget.answered ? null : widget.onTap,
                       style: TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.w500,
@@ -960,8 +974,9 @@ class _ExplanationBox extends StatelessWidget {
                   ),
                   if (explanation.isNotEmpty) ...[
                     const SizedBox(height: 6),
-                    Text(
+                    AskAiSelectableText(
                       explanation,
+                      source: 'grammar',
                       style: const TextStyle(
                         fontSize: 14,
                         color: Color(0xFF2D2D3A),

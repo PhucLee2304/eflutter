@@ -2,6 +2,7 @@ import 'package:eflutter/core/loading/loading_widget.dart';
 import 'package:eflutter/core/utils/extensions/toast_bar_extension.dart';
 import 'package:eflutter/app/config/app_config.dart';
 import 'package:eflutter/core/di/injection.dart';
+import 'package:eflutter/presentation/ai/ask_ai_selectable_text.dart';
 import 'package:eflutter/presentation/ai/word_ai_explain_sheet.dart';
 import 'package:eflutter/presentation/app/navigation/app_routes.dart';
 import 'package:eflutter/presentation/dictionary/cubit/flashcard_cubit.dart';
@@ -203,7 +204,8 @@ class _WordDetailScreenState extends State<WordDetailScreen> {
             ),
           ],
         ),
-        body: BlocBuilder<WordDetailCubit, WordDetailState>(
+        body: AskAiBrowserMenuScope(
+          child: BlocBuilder<WordDetailCubit, WordDetailState>(
           builder: (context, state) {
             return state.when(
               initial: () => const SizedBox(),
@@ -396,20 +398,30 @@ class _WordDetailScreenState extends State<WordDetailScreen> {
                                         child: Column(
                                           crossAxisAlignment: CrossAxisAlignment.start,
                                           children: [
-                                            Text(
+                                            AskAiSelectableText(
                                               def.definition,
+                                              source: 'dictionary',
+                                              entryWord: detail.word,
                                               style: const TextStyle(fontSize: 15, height: 1.35),
                                             ),
                                             if (def.example != null && def.example!.isNotEmpty)
                                               Padding(
                                                 padding: const EdgeInsets.only(top: 4.0),
-                                                child: Text(
-                                                  'Example: "${def.example}"',
-                                                  style: TextStyle(
-                                                    color: Colors.grey.shade600,
-                                                    fontStyle: FontStyle.italic,
-                                                    fontSize: 13,
-                                                  ),
+                                                child: Column(
+                                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                                  children: [
+                                                    Text('Example:', style: TextStyle(color: Colors.grey.shade600, fontSize: 13)),
+                                                    AskAiSelectableText(
+                                                      def.example!,
+                                                      source: 'dictionary',
+                                                      entryWord: detail.word,
+                                                      style: TextStyle(
+                                                        color: Colors.grey.shade600,
+                                                        fontStyle: FontStyle.italic,
+                                                        fontSize: 13,
+                                                      ),
+                                                    ),
+                                                  ],
                                                 ),
                                               ),
                                             if (def.synonyms.isNotEmpty)
@@ -419,6 +431,7 @@ class _WordDetailScreenState extends State<WordDetailScreen> {
                                                 color: Colors.green.shade50,
                                                 textColor: Colors.green.shade800,
                                                 onWordTap: _openWord,
+                                                entryWord: detail.word,
                                               ),
                                             if (def.antonyms.isNotEmpty)
                                               _WordChipRow(
@@ -427,6 +440,7 @@ class _WordDetailScreenState extends State<WordDetailScreen> {
                                                 color: Colors.red.shade50,
                                                 textColor: Colors.red.shade800,
                                                 onWordTap: _openWord,
+                                                entryWord: detail.word,
                                               ),
                                           ],
                                         ),
@@ -444,6 +458,7 @@ class _WordDetailScreenState extends State<WordDetailScreen> {
                                   color: Colors.green.shade50,
                                   textColor: Colors.green.shade800,
                                   onWordTap: _openWord,
+                                  entryWord: detail.word,
                                 ),
 
                               // Meaning-level antonyms
@@ -454,6 +469,7 @@ class _WordDetailScreenState extends State<WordDetailScreen> {
                                   color: Colors.red.shade50,
                                   textColor: Colors.red.shade800,
                                   onWordTap: _openWord,
+                                  entryWord: detail.word,
                                 ),
                             ],
                           ),
@@ -512,6 +528,7 @@ class _WordDetailScreenState extends State<WordDetailScreen> {
               },
             );
           },
+          ),
         ),
       ),
     );
@@ -521,6 +538,7 @@ class _WordDetailScreenState extends State<WordDetailScreen> {
 class _WordChipRow extends StatelessWidget {
   final String label;
   final List<String> words;
+  final String entryWord;
   final Color color;
   final Color textColor;
   final ValueChanged<String>? onWordTap;
@@ -528,6 +546,7 @@ class _WordChipRow extends StatelessWidget {
   const _WordChipRow({
     required this.label,
     required this.words,
+    required this.entryWord,
     required this.color,
     required this.textColor,
     this.onWordTap,
@@ -560,8 +579,12 @@ class _WordChipRow extends StatelessWidget {
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(color: textColor.withValues(alpha: 0.3)),
                       ),
-                      child: Text(
+                      child: AskAiSelectableText(
                         w,
+                        source: 'dictionary',
+                        entryWord: entryWord,
+                        contextText: '$w ($label of $entryWord)',
+                        onTap: onWordTap != null ? () => onWordTap!(w) : null,
                         style: TextStyle(
                           fontSize: 12,
                           color: textColor,

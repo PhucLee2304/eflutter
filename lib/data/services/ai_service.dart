@@ -33,4 +33,18 @@ class AiService {
       selectedOptionIndex: selectedOptionIndex,
     );
   }
+
+  Future<String> explainSelectedText({
+    required String selectedText,
+    required String contextText,
+    required String source,
+    String? entryWord,
+  }) {
+    return _remote.explainSelectedText(
+      selectedText: selectedText,
+      contextText: contextText,
+      source: source,
+      entryWord: entryWord,
+    );
+  }
 }

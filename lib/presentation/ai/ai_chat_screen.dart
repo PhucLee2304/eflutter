@@ -1,4 +1,5 @@
 import 'package:eflutter/data/services/ai_service.dart';
+import 'package:eflutter/presentation/ai/ai_markdown_text.dart';
 import 'package:flutter/material.dart';
 
 /// Model đơn giản cho một tin nhắn trong cuộc hội thoại.
@@ -313,13 +314,21 @@ class _MessageBubble extends StatelessWidget {
                   ),
                 ],
               ),
-              child: Text(
-                message.text,
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: isUser ? colorScheme.onPrimary : colorScheme.onSurface,
-                  height: 1.45,
-                ),
-              ),
+              child: isUser
+                  ? Text(
+                      message.text,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: colorScheme.onPrimary,
+                        height: 1.45,
+                      ),
+                    )
+                  : AiMarkdownText(
+                      message.text,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: colorScheme.onSurface,
+                        height: 1.45,
+                      ),
+                    ),
             ),
           ),
           if (isUser) ...[

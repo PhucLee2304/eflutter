@@ -1,5 +1,6 @@
 import 'package:eflutter/data/models/grammar/grammar_unit.dart';
 import 'package:eflutter/data/services/ai_service.dart';
+import 'package:eflutter/presentation/ai/ai_markdown_text.dart';
 import 'package:flutter/material.dart';
 
 /// Explains a wrong answer using the current grammar practice as context.
@@ -181,7 +182,7 @@ class _GrammarAiExplainSheetState extends State<GrammarAiExplainSheet> {
                       borderRadius: BorderRadius.circular(16),
                       border: Border.all(color: colors.outlineVariant),
                     ),
-                    child: SelectableText(
+                    child: AiMarkdownText(
                       _answer!,
                       style: const TextStyle(fontSize: 15, height: 1.6),
                     ),

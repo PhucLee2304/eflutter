@@ -2,6 +2,7 @@ import 'package:eflutter/core/utils/extensions/toast_bar_extension.dart';
 import 'package:eflutter/core/loading/loading_widget.dart';
 import 'package:eflutter/data/models/post.dart';
 import 'package:eflutter/data/repositories/post_repository.dart';
+import 'package:eflutter/presentation/ai/ask_ai_selectable_text.dart';
 import 'package:eflutter/presentation/app/cubit/app_cubit.dart';
 import 'package:eflutter/presentation/posts/post_media.dart';
 import 'package:flutter/material.dart';
@@ -16,12 +17,14 @@ class PostComments extends StatefulWidget {
     required this.post,
     required this.readOnly,
     required this.focus,
+    this.enableAskAi = false,
     this.onCommentAdded,
     this.focusCommentId,
   });
   final PostRepository repo;
   final PostItem post;
   final bool readOnly;
+  final bool enableAskAi;
   final FocusNode focus;
   final VoidCallback? onCommentAdded;
 
@@ -267,6 +270,19 @@ class _PostCommentsState extends State<PostComments> {
     final theme = Theme.of(context);
     final small = comment.parentId != null;
     final focused = comment.id == highlighted;
+    final replyName = comment.replyToUser?.name;
+    final replyStyle = TextStyle(color: theme.colorScheme.primary, fontWeight: FontWeight.w600);
+    final content = TextSpan(children: [
+      if (replyName != null)
+        widget.enableAskAi
+            ? WidgetSpan(
+                alignment: PlaceholderAlignment.baseline,
+                baseline: TextBaseline.alphabetic,
+                child: Text('$replyName ', style: replyStyle),
+              )
+            : TextSpan(text: '$replyName ', style: replyStyle),
+      TextSpan(text: comment.content),
+    ]);
     return Padding(
       key: focused ? _focusKey : null,
       padding: const EdgeInsets.only(bottom: 10),
@@ -295,21 +311,9 @@ class _PostCommentsState extends State<PostComments> {
                         comment.user?.name ?? 'User',
                         style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
                       ),
-                      Text.rich(
-                        TextSpan(
-                          children: [
-                            if (comment.replyToUser != null)
-                              TextSpan(
-                                text: '${comment.replyToUser!.name} ',
-                                style: TextStyle(
-                                  color: theme.colorScheme.primary,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            TextSpan(text: comment.content),
-                          ],
-                        ),
-                      ),
+                      widget.enableAskAi
+                          ? AskAiSelectableText.rich(content, source: 'postComment')
+                          : Text.rich(content),
                     ],
                   ),
                 ),

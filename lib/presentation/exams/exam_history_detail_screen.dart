@@ -1,4 +1,5 @@
 import 'package:eflutter/data/models/exam_attempt.dart';
+import 'package:eflutter/presentation/ai/ask_ai_selectable_text.dart';
 import 'package:eflutter/presentation/app/navigation/app_routes.dart';
 import 'package:eflutter/presentation/classrooms/assignment_review_view.dart';
 import 'package:flutter/material.dart';
@@ -30,10 +31,13 @@ class ExamHistoryDetailScreen extends StatelessWidget {
               constraints: const BoxConstraints(maxWidth: 1048),
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(24, 20, 24, 32),
-                child: AssignmentReviewView(
-                  attemptId: attemptId,
-                  title: initialAttempt?.exam?.title,
-                  onBack: () => _back(context),
+                child: AskAiBrowserMenuScope(
+                  child: AssignmentReviewView(
+                    attemptId: attemptId,
+                    title: initialAttempt?.exam?.title,
+                    onBack: () => _back(context),
+                    enableAskAi: true,
+                  ),
                 ),
               ),
             ),

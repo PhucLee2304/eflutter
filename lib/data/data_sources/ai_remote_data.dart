@@ -65,4 +65,23 @@ class AiRemoteData {
     final data = response.data as Map<String, dynamic>;
     return data['answer'] as String? ?? '';
   }
+
+  Future<String> explainSelectedText({
+    required String selectedText,
+    required String contextText,
+    required String source,
+    String? entryWord,
+  }) async {
+    final body = <String, dynamic>{
+      'selectedText': selectedText,
+      'contextText': contextText,
+      'source': source,
+    };
+    if (entryWord != null) {
+      body['entryWord'] = entryWord;
+    }
+    final response = await _dio.post('/ai/api/v1/text/explain', data: body);
+    final data = response.data as Map<String, dynamic>;
+    return data['answer'] as String? ?? '';
+  }
 }

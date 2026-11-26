@@ -1,5 +1,6 @@
 import 'package:eflutter/data/models/dictionary/word.dart';
 import 'package:eflutter/data/services/ai_service.dart';
+import 'package:eflutter/presentation/ai/ai_markdown_text.dart';
 import 'package:flutter/material.dart';
 
 /// BottomSheet giải thích từ vựng bằng AI (Phase 2 RAG).
@@ -229,7 +230,7 @@ class _WordAiExplainSheetState extends State<WordAiExplainSheet> {
             borderRadius: BorderRadius.circular(16),
             border: Border.all(color: colorScheme.outlineVariant),
           ),
-          child: SelectableText(
+          child: AiMarkdownText(
             _answer ?? '',
             style: const TextStyle(
               fontSize: 14.5,
