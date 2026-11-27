@@ -1,5 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:eflutter/data/models/dictionary/word.dart';
+import 'package:eflutter/data/models/error_dna.dart';
+import 'package:eflutter/data/models/personal_study_plan.dart';
 import 'package:eflutter/data/models/grammar/grammar_unit.dart';
 import 'package:injectable/injectable.dart';
 
@@ -83,5 +85,24 @@ class AiRemoteData {
     final response = await _dio.post('/ai/api/v1/text/explain', data: body);
     final data = response.data as Map<String, dynamic>;
     return data['answer'] as String? ?? '';
+  }
+
+  Future<String> explainTranscript(String content) async {
+    final response = await _dio.post(
+      '/ai/api/v1/transcripts/explain',
+      data: {'content': content},
+    );
+    final data = response.data as Map<String, dynamic>;
+    return data['answer'] as String? ?? '';
+  }
+
+  Future<ErrorDnaAdvice> analyzeErrorDna(Map<String, dynamic> context) async {
+    final response = await _dio.post('/ai/api/v1/error-dna', data: context);
+    return ErrorDnaAdvice.fromJson(response.data as Map<String, dynamic>);
+  }
+
+  Future<PersonalStudyPlan> createStudyPlan(Map<String, dynamic> context) async {
+    final response = await _dio.post('/ai/api/v1/study-plan', data: context);
+    return PersonalStudyPlan.fromJson(response.data as Map<String, dynamic>);
   }
 }

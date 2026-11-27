@@ -2,6 +2,8 @@ import 'package:dio/dio.dart';
 import 'package:eflutter/core/di/injection.dart';
 import 'package:eflutter/data/data_sources/ai_remote_data.dart';
 import 'package:eflutter/data/models/dictionary/word.dart';
+import 'package:eflutter/data/models/error_dna.dart';
+import 'package:eflutter/data/models/personal_study_plan.dart';
 import 'package:eflutter/data/models/grammar/grammar_unit.dart';
 
 class AiService {
@@ -46,5 +48,17 @@ class AiService {
       source: source,
       entryWord: entryWord,
     );
+  }
+
+  Future<String> explainTranscript(String content) {
+    return _remote.explainTranscript(content);
+  }
+
+  Future<ErrorDnaAdvice> analyzeErrorDna(Map<String, dynamic> context) {
+    return _remote.analyzeErrorDna(context);
+  }
+
+  Future<PersonalStudyPlan> createStudyPlan(Map<String, dynamic> context) {
+    return _remote.createStudyPlan(context);
   }
 }

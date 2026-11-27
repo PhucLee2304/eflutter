@@ -9,6 +9,7 @@ import 'package:eflutter/generated/colors.gen.dart';
 import 'package:eflutter/presentation/ai/ask_ai_selectable_text.dart';
 import 'package:eflutter/presentation/classrooms/gradebook_widgets.dart';
 import 'package:eflutter/presentation/exams/attempt/question_palette.dart';
+import 'package:eflutter/presentation/exams/error_dna_card.dart';
 import 'package:eflutter/presentation/exams/widgets/exam_audio_player.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -107,7 +108,9 @@ class _AssignmentReviewViewState extends State<AssignmentReviewView> {
     final scored = questions.where((question) => !question.excludedFromScore);
     final correct =
         attempt.correctAnswers ?? scored.where((question) => question.isCorrect == true).length;
-    final wrong = scored.length - correct;
+    final wrong = askAi
+        ? scored.where((question) => question.selectedOptionId != null && question.isCorrect != true).length
+        : scored.length - correct;
     final numbers = reviewQuestionNumbers(attempt.questions);
     final maxScore = attempt.exam?.type.toUpperCase() == 'TOEIC' ? 990 : 10;
     final sections = attempt.questions;
@@ -153,6 +156,14 @@ class _AssignmentReviewViewState extends State<AssignmentReviewView> {
         ],
       ),
       const SizedBox(height: 12),
+      if (askAi && scored.isNotEmpty && (attempt.exam?.type.toUpperCase() == 'TOEIC' || attempt.exam?.type.toUpperCase() == 'THPT')) ...[
+        ErrorDnaCard(
+          key: ValueKey('error-dna-${attempt.id}'),
+          attempt: attempt,
+          onQuestionTap: _scrollTo,
+        ),
+        const SizedBox(height: 12),
+      ],
       LayoutBuilder(
         builder: (context, constraints) {
           if (constraints.maxWidth < _sideWidthBreakpoint) {

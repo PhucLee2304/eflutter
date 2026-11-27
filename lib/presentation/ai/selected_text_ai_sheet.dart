@@ -7,6 +7,7 @@ class SelectedTextAiSheet extends StatefulWidget {
   final String contextText;
   final String source;
   final String? entryWord;
+  final String? transcriptContent;
 
   const SelectedTextAiSheet({
     super.key,
@@ -14,6 +15,7 @@ class SelectedTextAiSheet extends StatefulWidget {
     required this.contextText,
     required this.source,
     this.entryWord,
+    this.transcriptContent,
   });
 
   static Future<void> show(
@@ -35,6 +37,23 @@ class SelectedTextAiSheet extends StatefulWidget {
         contextText: contextText,
         source: source,
         entryWord: entryWord,
+      ),
+    );
+  }
+
+  static Future<void> showTranscript(BuildContext context, String content) {
+    return showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (_) => SelectedTextAiSheet(
+        selectedText: content,
+        contextText: content,
+        source: 'transcript',
+        transcriptContent: content,
       ),
     );
   }
@@ -61,12 +80,14 @@ class _SelectedTextAiSheetState extends State<SelectedTextAiSheet> {
       _error = null;
     });
     try {
-      final answer = await _aiService.explainSelectedText(
-        selectedText: widget.selectedText,
-        contextText: widget.contextText,
-        source: widget.source,
-        entryWord: widget.entryWord,
-      );
+      final answer = widget.transcriptContent == null
+          ? await _aiService.explainSelectedText(
+              selectedText: widget.selectedText,
+              contextText: widget.contextText,
+              source: widget.source,
+              entryWord: widget.entryWord,
+            )
+          : await _aiService.explainTranscript(widget.transcriptContent!);
       if (answer.trim().isEmpty) {
         throw StateError('Empty AI explanation');
       }
@@ -165,7 +186,9 @@ class _SelectedTextAiSheetState extends State<SelectedTextAiSheet> {
                     padding: const EdgeInsets.all(20),
                     children: [
                       Text(
-                        'In context',
+                        widget.transcriptContent == null
+                            ? 'In context'
+                            : 'Transcript',
                         style: TextStyle(
                           color: colors.primary,
                           fontWeight: FontWeight.w600,
