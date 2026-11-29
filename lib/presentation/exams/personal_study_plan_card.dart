@@ -80,7 +80,7 @@ class _PersonalStudyPlanCardState extends State<PersonalStudyPlanCard> {
       }
       final signature = _signatureOf(page);
       final user = await getIt<RemoteDataBase>().getMe();
-      final cacheKey = 'personalStudyPlan:v1:${user.id}:${widget.examType}';
+      final cacheKey = 'personalStudyPlan:v2:${user.id}:${widget.examType}';
       final raw = (await SharedPreferences.getInstance()).getString(cacheKey);
       PersonalStudyPlan? cached;
       var hadPlan = false;
@@ -199,6 +199,7 @@ class _PersonalStudyPlanCardState extends State<PersonalStudyPlanCard> {
     final enough = attempts.length >= 3;
     final plan = _plan;
     return Container(
+      width: double.infinity,
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
         color: colors.surface,
@@ -243,58 +244,89 @@ class _PersonalStudyPlanCardState extends State<PersonalStudyPlanCard> {
               ),
           ],
           if (page != null) ...[
-            const SizedBox(height: 12),
+            const SizedBox(height: 16),
             Text(
-              '${page.total} full ${widget.examType} mock tests · using ${attempts.length} most recent',
+              'Your mock test history',
+              style: Theme.of(
+                context,
+              ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              page.total == 0
+                  ? 'You have not completed a full ${widget.examType} mock test yet.'
+                  : 'You have completed ${page.total} full ${widget.examType} mock ${page.total == 1 ? 'test' : 'tests'}. '
+                        'This summary uses your ${attempts.length} most recent ${attempts.length == 1 ? 'test' : 'tests'}.',
             ),
             if (page.bestScore != null)
               Text(
-                'Personal best across all full tests: ${_score(page.bestScore!)}',
+                'Your highest score across all full ${widget.examType} tests is '
+                '${_score(page.bestScore!)} out of ${widget.examType == 'THPT' ? '10' : '990'}.',
               ),
             if (!enough)
-              const Padding(
-                padding: EdgeInsets.only(top: 8),
+              Padding(
+                padding: const EdgeInsets.only(top: 10),
                 child: Text(
-                  'Complete at least 3 full mock tests of this type to create a study plan.',
+                  'Complete ${3 - attempts.length} more full ${widget.examType} mock ${3 - attempts.length == 1 ? 'test' : 'tests'} to create a personalized study plan. '
+                  'Each test needs to cover the full exam and have a final score.',
                 ),
               )
             else ...[
-              const SizedBox(height: 8),
+              const SizedBox(height: 14),
               Text(
-                attempts.length < 6
-                    ? 'Limited data · trend is tentative'
-                    : 'Trend based on 6 recent full tests',
+                'What your scores show',
+                style: Theme.of(
+                  context,
+                ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
               ),
+              const SizedBox(height: 6),
+              Text(
+                'Your latest ${_testCount(evidence.recentCount)} averaged '
+                '${_score(evidence.recentAverage!)} points, compared with '
+                '${_score(evidence.olderAverage!)} points across the previous '
+                '${_testCount(evidence.olderCount)}.',
+              ),
+              Text(_trendObservation(evidence.trend)),
+              if (attempts.length < 6)
+                const Text(
+                  'This is an early comparison based on fewer than six tests, so the pattern may change as you complete more exams.',
+                ),
               if (evidence.repeatedExam)
                 const Padding(
-                  padding: EdgeInsets.only(top: 6),
+                  padding: EdgeInsets.only(top: 8),
                   child: Text(
-                    'Repeated exam detected. Higher scores may partly reflect remembered answers.',
+                    'Some of these tests used the same exam. A higher score may partly reflect answers you remember, so try a new exam to check your progress.',
                   ),
-                ),
-              const SizedBox(height: 8),
-              Text('Score trend: ${_trendLabel(evidence.trend)}'),
-              if (evidence.olderAverage != null)
-                Text(
-                  'Recent ${evidence.recentCount} avg ${_score(evidence.recentAverage!)} · '
-                  'previous ${evidence.olderCount} avg ${_score(evidence.olderAverage!)}',
                 ),
               if (_recurringErrors.isNotEmpty) ...[
-                const SizedBox(height: 12),
+                const SizedBox(height: 14),
                 Text(
-                  'Recurring mistakes',
-                  style: Theme.of(context).textTheme.titleSmall,
+                  'Questions to revisit',
+                  style: Theme.of(
+                    context,
+                  ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
                 ),
+                const SizedBox(height: 6),
                 for (final item in _recurringErrors.take(4))
-                  Text(
-                    'Part ${item.part}: ${item.attempts}/${attempts.length} tests · '
-                    '${item.wrong} wrong · ${item.unanswered} unanswered',
-                  ),
+                  Text(_mistakeSummary(item, attempts.length)),
+                const SizedBox(height: 4),
+                Text(
+                  _recurringErrors.first.attempts > 1
+                      ? 'This area came up in more than one test, so it may be worth reviewing first.'
+                      : 'These questions are worth reviewing, but there is not yet a repeated pattern across tests.',
+                ),
               ],
             ],
           ],
           if (plan != null) ...[
             const SizedBox(height: 16),
+            Text(
+              'Personalized advice',
+              style: Theme.of(
+                context,
+              ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: 6),
             AiMarkdownText(plan.overview),
             const SizedBox(height: 12),
             Text(
@@ -327,9 +359,33 @@ class _PersonalStudyPlanCardState extends State<PersonalStudyPlanCard> {
       value.toStringAsFixed(widget.examType == 'THPT' ? 1 : 0);
 }
 
-String _trendLabel(String trend) => switch (trend) {
-  'rising' => 'Rising',
-  'falling' => 'Falling',
-  'stable' => 'Mostly stable',
-  _ => 'Not enough data',
+String _testCount(int count) => '$count ${count == 1 ? 'test' : 'tests'}';
+
+String _trendObservation(String trend) => switch (trend) {
+  'rising' =>
+    'Your recent scores are higher, which suggests progress. Keep practicing to see whether this improvement continues.',
+  'falling' =>
+    'Your recent scores are lower. Reviewing the questions you missed may help you identify what changed.',
+  'stable' =>
+    'Your scores have been fairly steady. Focus on the questions you missed to find a useful next step.',
+  _ => 'There are not enough results yet to describe a score trend.',
 };
+
+String _areaName(String part) {
+  final number = RegExp(r'\d+$').firstMatch(part)?.group(0);
+  if (number != null) return 'Part $number';
+  final name = part.trim().replaceAll('_', ' ').toLowerCase();
+  if (name.isEmpty) return 'this section';
+  return '${name[0].toUpperCase()}${name.substring(1)}';
+}
+
+String _mistakeSummary(StudyPlanRecurringError item, int totalTests) {
+  final counts = [
+    if (item.wrong > 0)
+      '${item.wrong} incorrect ${item.wrong == 1 ? 'answer' : 'answers'}',
+    if (item.unanswered > 0)
+      '${item.unanswered} unanswered ${item.unanswered == 1 ? 'question' : 'questions'}',
+  ];
+  return 'In ${_areaName(item.part)}, you had ${counts.join(' and ')} '
+      'across ${item.attempts} of the $totalTests tests reviewed.';
+}

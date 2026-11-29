@@ -51,6 +51,7 @@ class PostDetailView extends StatefulWidget {
     this.commentId,
     this.backLabel = 'Back',
     this.classroomName,
+    this.enableAskAi = false,
   });
   final int postId;
   final int? commentId;
@@ -59,6 +60,7 @@ class PostDetailView extends StatefulWidget {
 
   /// Tên lớp cho popup sửa bài (bài viết trong lớp).
   final String? classroomName;
+  final bool enableAskAi;
 
   @override
   State<PostDetailView> createState() => _PostDetailViewState();
@@ -169,6 +171,31 @@ class _PostDetailViewState extends State<PostDetailView> {
     }
   }
 
+  Widget _postCard(PostItem post) {
+    final card = PostCard(
+      post: post,
+      full: true,
+      enableAskAi: widget.enableAskAi,
+      readOnly: false,
+      onLike: _like,
+      onPin: _pin,
+      onEdit: _edit,
+      onDelete: _delete,
+      onComment: commentFocus.requestFocus,
+      footer: PostComments(
+        key: ValueKey(post.id),
+        repo: repo,
+        post: post,
+        readOnly: false,
+        enableAskAi: widget.enableAskAi,
+        focus: commentFocus,
+        onCommentAdded: _load,
+        focusCommentId: widget.commentId,
+      ),
+    );
+    return widget.enableAskAi ? AskAiBrowserMenuScope(child: card) : card;
+  }
+
   @override
   Widget build(BuildContext context) {
     final p = post;
@@ -185,29 +212,7 @@ class _PostDetailViewState extends State<PostDetailView> {
         ),
         const SizedBox(height: 8),
         if (p != null)
-          AskAiBrowserMenuScope(
-            child: PostCard(
-              post: p,
-              full: true,
-              enableAskAi: true,
-              readOnly: false,
-              onLike: _like,
-              onPin: _pin,
-              onEdit: _edit,
-              onDelete: _delete,
-              onComment: commentFocus.requestFocus,
-              footer: PostComments(
-                key: ValueKey(p.id),
-                repo: repo,
-                post: p,
-                readOnly: false,
-                enableAskAi: true,
-                focus: commentFocus,
-                onCommentAdded: _load,
-                focusCommentId: widget.commentId,
-              ),
-            ),
-          )
+          _postCard(p)
         else if (error != null)
           Center(
             child: FilledButton.icon(
