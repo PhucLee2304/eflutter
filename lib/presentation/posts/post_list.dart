@@ -188,7 +188,6 @@ class _ClassroomPostsViewState extends State<ClassroomPostsView> {
             postId: postId,
             commentId: openCommentId,
             classroomName: widget.classroomName,
-            enableAskAi: true,
             onBack: _closePost,
           ),
         Offstage(offstage: postId != null, child: list),

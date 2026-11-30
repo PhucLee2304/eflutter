@@ -1,5 +1,4 @@
 import 'package:eflutter/data/models/post.dart';
-import 'package:eflutter/presentation/ai/ask_ai_selectable_text.dart';
 import 'package:eflutter/presentation/posts/post_media.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
@@ -96,11 +95,10 @@ class PostCard extends StatelessWidget {
     this.onOpen,
     this.onComment,
     this.full = false,
-    this.enableAskAi = false,
     this.footer,
   });
   final PostItem post;
-  final bool readOnly, full, enableAskAi;
+  final bool readOnly, full;
   final VoidCallback onLike, onPin, onEdit, onDelete;
 
   /// Mở trang chi tiết; null khi đang ở trang chi tiết.
@@ -146,9 +144,7 @@ class PostCard extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
                 child: full
-                    ? enableAskAi
-                        ? AskAiSelectableText(post.content, source: 'post', style: theme.textTheme.bodyLarge)
-                        : Text(post.content, style: theme.textTheme.bodyLarge)
+                    ? Text(post.content, style: theme.textTheme.bodyLarge)
                     : _PreviewText(
                         text: post.content,
                         style: theme.textTheme.bodyLarge,

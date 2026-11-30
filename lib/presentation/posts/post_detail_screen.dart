@@ -4,7 +4,6 @@ import 'package:dio/dio.dart';
 import 'package:eflutter/core/di/injection.dart';
 import 'package:eflutter/data/models/post.dart';
 import 'package:eflutter/data/repositories/post_repository.dart';
-import 'package:eflutter/presentation/ai/ask_ai_selectable_text.dart';
 import 'package:eflutter/presentation/posts/post_card.dart';
 import 'package:eflutter/presentation/posts/post_comments.dart';
 import 'package:eflutter/presentation/posts/post_composer_dialog.dart';
@@ -51,7 +50,6 @@ class PostDetailView extends StatefulWidget {
     this.commentId,
     this.backLabel = 'Back',
     this.classroomName,
-    this.enableAskAi = false,
   });
   final int postId;
   final int? commentId;
@@ -60,7 +58,6 @@ class PostDetailView extends StatefulWidget {
 
   /// Tên lớp cho popup sửa bài (bài viết trong lớp).
   final String? classroomName;
-  final bool enableAskAi;
 
   @override
   State<PostDetailView> createState() => _PostDetailViewState();
@@ -172,10 +169,9 @@ class _PostDetailViewState extends State<PostDetailView> {
   }
 
   Widget _postCard(PostItem post) {
-    final card = PostCard(
+    return PostCard(
       post: post,
       full: true,
-      enableAskAi: widget.enableAskAi,
       readOnly: false,
       onLike: _like,
       onPin: _pin,
@@ -187,13 +183,11 @@ class _PostDetailViewState extends State<PostDetailView> {
         repo: repo,
         post: post,
         readOnly: false,
-        enableAskAi: widget.enableAskAi,
         focus: commentFocus,
         onCommentAdded: _load,
         focusCommentId: widget.commentId,
       ),
     );
-    return widget.enableAskAi ? AskAiBrowserMenuScope(child: card) : card;
   }
 
   @override
