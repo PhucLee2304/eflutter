@@ -77,10 +77,10 @@ class _DeckDetailScreenState extends State<DeckDetailScreen> {
           _isLoading = false;
         });
       }
-    } catch (e) {
+    } catch (_) {
       if (mounted) {
         setState(() {
-          _errorMessage = e.toString();
+          _errorMessage = 'Could not load this deck. Please try again.';
           _isLoading = false;
         });
       }
@@ -128,7 +128,7 @@ class _DeckDetailScreenState extends State<DeckDetailScreen> {
           maxLines: 3,
           autofocus: true,
           decoration: const InputDecoration(
-            hintText: 'Enter a note or memory tip...',
+            hintText: 'Add a note or memory tip...',
             border: OutlineInputBorder(),
           ),
         ),
@@ -179,7 +179,7 @@ class _DeckDetailScreenState extends State<DeckDetailScreen> {
       builder: (ctx) => AlertDialog(
         title: const Text('Remove word from deck'),
         content: Text(
-          'Are you sure you want to remove "${card.wordText}" from this deck?',
+          'Remove "${card.wordText}" from this deck?',
         ),
         actions: [
           TextButton(
@@ -189,7 +189,7 @@ class _DeckDetailScreenState extends State<DeckDetailScreen> {
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: Colors.red),
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Delete'),
+            child: const Text('Remove'),
           ),
         ],
       ),
@@ -217,6 +217,7 @@ class _DeckDetailScreenState extends State<DeckDetailScreen> {
     return Scaffold(
       appBar: AppBar(
         title: Text(deck?.name ?? 'Deck details'),
+        leading: BackButton(onPressed: () => context.go(AppRoutes.flashcards.path)),
         actions: [
           if (deck != null) ...[
             IconButton(
@@ -254,7 +255,7 @@ class _DeckDetailScreenState extends State<DeckDetailScreen> {
                         const SizedBox(height: 12),
                         ElevatedButton(
                           onPressed: _loadDeckAndCards,
-                          child: const Text('Retry'),
+                          child: const Text('Try again'),
                         ),
                       ],
                     ),
@@ -325,7 +326,7 @@ class _DeckDetailScreenState extends State<DeckDetailScreen> {
                                 _buildBadge(
                                   context,
                                   icon: Icons.style_outlined,
-                                  label: '$_totalCards words',
+                                  label: '$_totalCards ${_totalCards == 1 ? 'word' : 'words'}',
                                   color: deckColor,
                                 ),
                                 const SizedBox(width: 10),
@@ -359,7 +360,7 @@ class _DeckDetailScreenState extends State<DeckDetailScreen> {
                                 icon: const Icon(Icons.psychology, size: 22),
                                 label: Text(
                                   deck != null && deck.dueCount > 0
-                                      ? 'Start review (${deck.dueCount} words)'
+                                      ? 'Review now (${deck.dueCount} ${deck.dueCount == 1 ? 'word' : 'words'})'
                                       : 'Study this deck',
                                   style: const TextStyle(
                                     fontSize: 15,
@@ -491,7 +492,7 @@ class _DeckDetailScreenState extends State<DeckDetailScreen> {
         borderRadius: BorderRadius.circular(14),
         onTap: () {
           // Mở chi tiết từ trong từ điển
-          context.push('/dictionary/${card.wordId}');
+          context.go(dictionaryWordPath(card.wordId, returnDeckId: widget.deckId));
         },
         child: Padding(
           padding: const EdgeInsets.all(14),
@@ -554,7 +555,7 @@ class _DeckDetailScreenState extends State<DeckDetailScreen> {
                     children: [
                       IconButton(
                         icon: const Icon(Icons.edit_note, size: 20),
-                        tooltip: 'Note',
+                        tooltip: 'Edit note',
                         onPressed: () => _showEditNoteDialog(card),
                       ),
                       IconButton(
@@ -597,12 +598,12 @@ class _DeckDetailScreenState extends State<DeckDetailScreen> {
               Row(
                 children: [
                   Text(
-                    'Repetitions: ${card.repetitions}',
+                    'Reviews: ${card.repetitions}',
                     style: const TextStyle(fontSize: 11, color: Colors.grey),
                   ),
                   const SizedBox(width: 12),
                   Text(
-                    'Interval: ${card.intervalDays} days',
+                    'Interval: ${card.intervalDays} ${card.intervalDays == 1 ? 'day' : 'days'}',
                     style: const TextStyle(fontSize: 11, color: Colors.grey),
                   ),
                   const Spacer(),

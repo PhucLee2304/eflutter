@@ -37,10 +37,13 @@ class _FlashcardsScreenState extends State<FlashcardsScreen> {
       builder: (ctx) => AlertDialog(
         title: const Text('Delete deck'),
         content: Text(
-          'Are you sure you want to delete "${deck.name}" (${deck.cardCount} words)?\nThe words stay in the dictionary.',
+          'Delete "${deck.name}" (${deck.cardCount} ${deck.cardCount == 1 ? 'word' : 'words'})?\nWords in the dictionary will remain available.',
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: Colors.red),
             onPressed: () => Navigator.pop(ctx, true),
@@ -69,7 +72,8 @@ class _FlashcardsScreenState extends State<FlashcardsScreen> {
       value: _cubit,
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('Flashcard decks'),
+          title: const Text('Flashcards'),
+          leading: BackButton(onPressed: () => context.go(AppRoutes.dictionary.path)),
           actions: [
             IconButton(
               icon: const Icon(Icons.refresh),
@@ -89,28 +93,28 @@ class _FlashcardsScreenState extends State<FlashcardsScreen> {
               FlashcardInitial() ||
               FlashcardLoading() => const Center(child: AppLoader()),
               FlashcardError(message: final msg) => Center(
-                child: Padding(
-                  padding: const EdgeInsets.all(24.0),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Icon(Icons.error_outline, size: 48, color: Colors.red),
-                      const SizedBox(height: 12),
-                      Text(
-                        msg,
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(color: Colors.red),
-                      ),
-                      const SizedBox(height: 16),
-                      ElevatedButton.icon(
-                        onPressed: () => _cubit.loadDashboard(),
-                        icon: const Icon(Icons.refresh),
-                        label: const Text('Retry'),
-                      ),
-                    ],
+                  child: Padding(
+                    padding: const EdgeInsets.all(24.0),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.error_outline, size: 48, color: Colors.red),
+                        const SizedBox(height: 12),
+                        Text(
+                          msg,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(color: Colors.red),
+                        ),
+                        const SizedBox(height: 16),
+                        ElevatedButton.icon(
+                          onPressed: () => _cubit.loadDashboard(),
+                          icon: const Icon(Icons.refresh),
+                          label: const Text('Try again'),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-              ),
               FlashcardLoaded(decks: final decks, stats: final stats) => RefreshIndicator(
                 onRefresh: () => _cubit.loadDashboard(),
                 child: SingleChildScrollView(
@@ -128,24 +132,25 @@ class _FlashcardsScreenState extends State<FlashcardsScreen> {
 
                       const SizedBox(height: 20),
 
-                      // Tiêu đề danh sách bộ thẻ
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text(
-                            'Your decks (${decks.length})',
-                            style: theme.textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.bold,
+                        // Tiêu đề danh sách bộ thẻ
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              'Your decks (${decks.length})',
+                              style: theme.textTheme.titleMedium?.copyWith(
+                                fontWeight: FontWeight.bold,
+                              ),
                             ),
-                          ),
-                          TextButton.icon(
-                            onPressed: () => DeckFormDialog.show(context, cubit: _cubit),
-                            icon: const Icon(Icons.add, size: 18),
-                            label: const Text('New deck'),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 10),
+                            TextButton.icon(
+                              onPressed: () =>
+                                  DeckFormDialog.show(context, cubit: _cubit),
+                              icon: const Icon(Icons.add, size: 18),
+                              label: const Text('New deck'),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 10),
 
                       // Danh sách bộ thẻ
                       if (decks.isEmpty)
@@ -205,7 +210,7 @@ class _FlashcardsScreenState extends State<FlashcardsScreen> {
                 _buildStatCard(
                   context,
                   title: 'Review streak',
-                  value: '${stats.streak} days',
+                  value: '${stats.streak} ${stats.streak == 1 ? 'day' : 'days'}',
                   icon: Icons.local_fire_department,
                   iconColor: const Color(0xFFF59E0B),
                   bgColor: const Color(0xFFF59E0B).withValues(alpha: 0.08),
@@ -214,8 +219,45 @@ class _FlashcardsScreenState extends State<FlashcardsScreen> {
             );
           },
         ),
+        const SizedBox(height: 12),
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          decoration: BoxDecoration(
+            color: const Color(0xFFFFF7E6),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Row(
+            children: [
+              const Icon(Icons.local_fire_department, color: Color(0xFFF59E0B)),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  _streakMessage(stats),
+                  style: const TextStyle(color: Color(0xFF92400E), fontSize: 13),
+                ),
+              ),
+            ],
+          ),
+        ),
       ],
     );
+  }
+
+  String _streakMessage(FlashcardUserStats stats) {
+    if (stats.reviewedToday) {
+      return 'You reviewed today. Your ${stats.streak}-day streak continues!';
+    }
+    if (stats.streak > 0 && stats.dueToday > 0) {
+      return 'Review at least one card today to keep your ${stats.streak}-day streak.';
+    }
+    if (stats.streak > 0) {
+      return 'No cards are due today. Add and review new words to keep your streak.';
+    }
+    if (stats.dueToday > 0) {
+      return 'Review a card today to start a daily streak.';
+    }
+    return 'Save and review a new word today to start a daily streak.';
   }
 
   Widget _buildStatCard(
@@ -296,12 +338,16 @@ class _FlashcardsScreenState extends State<FlashcardsScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Text(
-                  'Perfect time to review!',
-                  style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 15),
+                  'Time to review!',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 15,
+                  ),
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  'You have $dueCount cards due for review (spaced repetition)',
+                  'You have $dueCount ${dueCount == 1 ? 'card' : 'cards'} due for review',
                   style: const TextStyle(color: Colors.white70, fontSize: 13),
                 ),
               ],
@@ -314,8 +360,9 @@ class _FlashcardsScreenState extends State<FlashcardsScreen> {
               foregroundColor: const Color(0xFF4F46E5),
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
             ),
-            onPressed: () {
-              context.push('${AppRoutes.flashcards.path}/study');
+            onPressed: () async {
+              await context.push('${AppRoutes.flashcards.path}/study');
+              if (mounted) await _cubit.loadDashboard();
             },
             child: const Text('Review now', style: TextStyle(fontWeight: FontWeight.bold)),
           ),
@@ -347,7 +394,7 @@ class _FlashcardsScreenState extends State<FlashcardsScreen> {
           ),
           const SizedBox(height: 6),
           Text(
-            'Create a deck to save words by topic and review them with the SM-2 spaced repetition algorithm.',
+            'Create a deck to save words by topic and review them with spaced repetition.',
             textAlign: TextAlign.center,
             style: theme.textTheme.bodyMedium?.copyWith(color: theme.textTheme.bodySmall?.color),
           ),
@@ -400,7 +447,7 @@ class _FlashcardsScreenState extends State<FlashcardsScreen> {
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
-        onTap: () => context.push('${AppRoutes.flashcards.path}/deck/${deck.id}'),
+        onTap: () => context.go('${AppRoutes.flashcards.path}/deck/${deck.id}'),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -497,7 +544,7 @@ class _FlashcardsScreenState extends State<FlashcardsScreen> {
                       borderRadius: BorderRadius.circular(6),
                     ),
                     child: Text(
-                      '${deck.cardCount} words',
+                      '${deck.cardCount} ${deck.cardCount == 1 ? 'word' : 'words'}',
                       style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500),
                     ),
                   ),
@@ -536,9 +583,9 @@ class _FlashcardsScreenState extends State<FlashcardsScreen> {
                         visualDensity: VisualDensity.compact,
                         foregroundColor: theme.textTheme.bodyMedium?.color,
                       ),
-                      onPressed: () => context.push('${AppRoutes.flashcards.path}/deck/${deck.id}'),
+                      onPressed: () => context.go('${AppRoutes.flashcards.path}/deck/${deck.id}'),
                       icon: const Icon(Icons.list_alt, size: 16),
-                      label: const Text('Word list', style: TextStyle(fontSize: 13)),
+                      label: const Text('View words', style: TextStyle(fontSize: 13)),
                     ),
                   ),
                   Container(width: 1, height: 20, color: theme.dividerColor.withValues(alpha: 0.3)),
@@ -550,10 +597,11 @@ class _FlashcardsScreenState extends State<FlashcardsScreen> {
                       ),
                       onPressed: deck.cardCount == 0
                           ? null
-                          : () {
-                              context.push(
+                          : () async {
+                              await context.push(
                                 '${AppRoutes.flashcards.path}/study?deckId=${deck.id}&title=${Uri.encodeComponent(deck.name)}',
                               );
+                              if (mounted) await _cubit.loadDashboard();
                             },
                       icon: const Icon(Icons.play_arrow_rounded, size: 18),
                       label: const Text(

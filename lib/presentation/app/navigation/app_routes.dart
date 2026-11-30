@@ -35,6 +35,8 @@ enum AppRoutes {
   adminStats(path: '/admin/stats'),
   adminUsers(path: '/admin/users'),
 
+  aiChat(path: '/ai-chat'),
+
   other(path: '/other'),
   subOther(path: 'other-sub-route');
 
@@ -133,6 +135,9 @@ String? notificationPath(Map<String, String> data) {
       return classroomId == null ? null : classroomTabPath(classroomId, 1);
     case 'ATTEMPT':
       return id == null ? null : attemptHistoryDetailPath(id);
+    case 'FLASHCARD_DUE':
+      final deckId = int.tryParse(data['deckId'] ?? '');
+      return flashcardStudyPath(deckId: deckId);
     case 'ROOM':
       return id == null || classroomId == null ? null : classroomRoomPath(classroomId, id);
     case 'CLASSROOM_POST':
@@ -151,6 +156,13 @@ String grammarUnitPath(int unitId) =>
     '${AppRoutes.grammar.path}/units/$unitId';
 
 String flashcardDeckPath(int deckId) => '${AppRoutes.flashcards.path}/deck/$deckId';
+
+String dictionaryWordPath(int wordId, {int? returnDeckId}) => Uri(
+  path: '${AppRoutes.dictionary.path}/$wordId',
+  queryParameters: returnDeckId == null
+      ? null
+      : {'returnDeckId': returnDeckId.toString()},
+).toString();
 
 String flashcardStudyPath({int? deckId, String? title}) {
   final query = <String, String>{};

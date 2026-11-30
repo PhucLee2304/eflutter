@@ -3,11 +3,13 @@ import 'dart:math';
 import 'package:eflutter/app/config/app_config.dart';
 import 'package:eflutter/core/di/injection.dart';
 import 'package:eflutter/data/models/dictionary/flashcard_models.dart';
+import 'package:eflutter/data/models/dictionary/word.dart';
+import 'package:eflutter/presentation/ai/word_ai_explain_sheet.dart';
 import 'package:eflutter/presentation/dictionary/cubit/flashcard_cubit.dart';
 import 'package:flutter/material.dart';
+import 'package:eflutter/presentation/app/navigation/app_routes.dart';
 import 'package:go_router/go_router.dart';
 import 'package:video_player/video_player.dart';
-
 class FlashcardStudyScreen extends StatefulWidget {
   final int? deckId;
   final String? deckTitle;
@@ -148,10 +150,10 @@ class _FlashcardStudyScreenState extends State<FlashcardStudyScreen>
         });
         _flipController.reset();
       }
-    } catch (e) {
+    } catch (_) {
       if (mounted) {
         setState(() {
-          _errorMessage = e.toString();
+          _errorMessage = 'Could not load flashcards. Please try again.';
           _isLoading = false;
         });
       }
@@ -177,33 +179,40 @@ class _FlashcardStudyScreenState extends State<FlashcardStudyScreen>
     final currentCard = _cards[_currentIndex];
     final reviewTimeMs = DateTime.now().difference(_cardStartTime).inMilliseconds;
 
-    await _cubit.reviewCard(currentCard.id, rating, reviewTimeMs: reviewTimeMs);
+    final reviewed = await _cubit.reviewCard(currentCard.id, rating, reviewTimeMs: reviewTimeMs);
+    if (!mounted) return;
+    if (reviewed == null) {
+      setState(() => _isSubmitting = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not save this review. Please try again.')),
+      );
+      return;
+    }
 
     _ratingStats[rating] = (_ratingStats[rating] ?? 0) + 1;
     _reviewedCount++;
 
-    if (mounted) {
-      if (_isFlipped) {
-        _flipController.reverse();
-      }
-
-      // Đợi lật về mặt trước rồi chuyển thẻ tiếp theo
-      await Future.delayed(const Duration(milliseconds: 200));
-
-      setState(() {
-        _currentIndex++;
-        _isFlipped = false;
-        _isSubmitting = false;
-        _cardStartTime = DateTime.now();
-      });
+    if (_isFlipped) {
+      _flipController.reverse();
     }
+
+    // Đợi lật về mặt trước rồi chuyển thẻ tiếp theo
+    await Future.delayed(const Duration(milliseconds: 200));
+    if (!mounted) return;
+
+    setState(() {
+      _currentIndex++;
+      _isFlipped = false;
+      _isSubmitting = false;
+      _cardStartTime = DateTime.now();
+    });
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
-    final title = widget.deckTitle ?? 'Flashcard review';
+    final title = widget.deckTitle ?? 'Review flashcards';
 
     if (_isLoading) {
       return Scaffold(
@@ -227,7 +236,7 @@ class _FlashcardStudyScreenState extends State<FlashcardStudyScreen>
                 const SizedBox(height: 16),
                 ElevatedButton(
                   onPressed: _loadCards,
-                  child: const Text('Retry'),
+                  child: const Text('Try again'),
                 ),
               ],
             ),
@@ -257,7 +266,7 @@ class _FlashcardStudyScreenState extends State<FlashcardStudyScreen>
                 ),
                 const SizedBox(height: 8),
                 const Text(
-                  'All cards in this deck are done or not yet due for their next review.',
+                  'All cards in this deck are complete or not due for review yet.',
                   textAlign: TextAlign.center,
                   style: TextStyle(color: Colors.grey, fontSize: 14),
                 ),
@@ -265,7 +274,7 @@ class _FlashcardStudyScreenState extends State<FlashcardStudyScreen>
                 FilledButton.icon(
                   onPressed: () => Navigator.of(context).pop(),
                   icon: const Icon(Icons.arrow_back),
-                  label: const Text('Back'),
+                  label: const Text('Go back'),
                 ),
               ],
             ),
@@ -286,6 +295,11 @@ class _FlashcardStudyScreenState extends State<FlashcardStudyScreen>
       appBar: AppBar(
         title: Text(title),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.smart_toy_outlined),
+            tooltip: 'Ask AI Tutor',
+            onPressed: () => context.push(AppRoutes.aiChat.path),
+          ),
           Center(
             child: Padding(
               padding: const EdgeInsets.only(right: 16),
@@ -382,7 +396,7 @@ class _FlashcardStudyScreenState extends State<FlashcardStudyScreen>
                       )
                     else ...[
                       const Text(
-                        'How well do you remember this word?',
+                        'How well did you remember this word?',
                         style: TextStyle(fontSize: 13, color: Colors.grey, fontWeight: FontWeight.w500),
                       ),
                       const SizedBox(height: 10),
@@ -400,7 +414,7 @@ class _FlashcardStudyScreenState extends State<FlashcardStudyScreen>
                           Expanded(
                             child: _buildRatingButton(
                               label: 'Hard',
-                              subLabel: 'Review soon',
+                              subLabel: 'Soon',
                               color: const Color(0xFFF59E0B),
                               onPressed: () => _rateCard('hard'),
                             ),
@@ -409,7 +423,7 @@ class _FlashcardStudyScreenState extends State<FlashcardStudyScreen>
                           Expanded(
                             child: _buildRatingButton(
                               label: 'Good',
-                              subLabel: 'Normal interval',
+                              subLabel: 'Standard',
                               color: const Color(0xFF10B981),
                               onPressed: () => _rateCard('good'),
                             ),
@@ -418,7 +432,7 @@ class _FlashcardStudyScreenState extends State<FlashcardStudyScreen>
                           Expanded(
                             child: _buildRatingButton(
                               label: 'Easy',
-                              subLabel: 'Long interval',
+                              subLabel: 'Later',
                               color: const Color(0xFF3B82F6),
                               onPressed: () => _rateCard('easy'),
                             ),
@@ -520,7 +534,7 @@ class _FlashcardStudyScreenState extends State<FlashcardStudyScreen>
                 Icon(Icons.touch_app_outlined, size: 16, color: colorScheme.primary),
                 const SizedBox(width: 6),
                 Text(
-                  'Tap to see definitions & examples',
+                  'Tap to see definitions and examples',
                   style: TextStyle(
                     fontSize: 13,
                     color: colorScheme.primary,
@@ -539,6 +553,13 @@ class _FlashcardStudyScreenState extends State<FlashcardStudyScreen>
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final meanings = card.word?.meanings ?? [];
+    final audio = card.audioUrl;
+
+    // Tạo WordDetail từ card data để truyền vào AI explain sheet
+    WordDetail? wordDetailForAi;
+    if (card.word != null) {
+      wordDetailForAi = card.word!;
+    }
 
     return Card(
       elevation: 4,
@@ -571,15 +592,15 @@ class _FlashcardStudyScreenState extends State<FlashcardStudyScreen>
                   ),
                   const SizedBox(width: 6),
                 ],
-                if (card.audioUrl != null && card.audioUrl!.isNotEmpty)
+                if (audio != null && audio.isNotEmpty)
                   IconButton(
                     iconSize: 20,
                     visualDensity: VisualDensity.compact,
                     padding: EdgeInsets.zero,
                     constraints: const BoxConstraints(),
                     tooltip: 'Play pronunciation',
-                    onPressed: () => _playAudio(card.audioUrl!),
-                    icon: _isPlayingAudio && _playingAudioUrl == card.audioUrl
+                    onPressed: () => _playAudio(audio),
+                    icon: _isPlayingAudio && _playingAudioUrl == audio
                         ? const SizedBox(
                             width: 14,
                             height: 14,
@@ -590,6 +611,40 @@ class _FlashcardStudyScreenState extends State<FlashcardStudyScreen>
               ],
             ),
             const Divider(height: 16),
+
+            // Nút ✨ Hỏi AI về từ này
+            if (wordDetailForAi != null)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      side: BorderSide(
+                        color: colorScheme.primary.withValues(alpha: 0.5),
+                      ),
+                    ),
+                    icon: Icon(
+                      Icons.auto_awesome,
+                      size: 16,
+                      color: colorScheme.primary,
+                    ),
+                    label: Text(
+                      'Ask AI about this word',
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: colorScheme.primary,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    onPressed: () => WordAiExplainSheet.show(context, wordDetailForAi!),
+                  ),
+                ),
+              ),
 
             // Danh sách nghĩa & ví dụ
             Expanded(
@@ -605,7 +660,7 @@ class _FlashcardStudyScreenState extends State<FlashcardStudyScreen>
                           ),
                           const SizedBox(height: 10),
                           Text(
-                            'No detailed definition yet',
+                            'No detailed definitions available',
                             style: TextStyle(
                               color: colorScheme.onSurfaceVariant,
                               fontWeight: FontWeight.w600,
@@ -614,7 +669,7 @@ class _FlashcardStudyScreenState extends State<FlashcardStudyScreen>
                           ),
                           const SizedBox(height: 4),
                           Text(
-                            'You can add a personal note or meaning to review this word',
+                            'Add your own note or meaning to help review this word',
                             textAlign: TextAlign.center,
                             style: TextStyle(
                               color: Colors.grey.shade500,
@@ -807,7 +862,7 @@ class _FlashcardStudyScreenState extends State<FlashcardStudyScreen>
     final theme = Theme.of(context);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Session complete')),
+      appBar: AppBar(title: const Text('Review complete')),
       body: Center(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(32),
@@ -823,14 +878,14 @@ class _FlashcardStudyScreenState extends State<FlashcardStudyScreen>
                 ),
                 const SizedBox(height: 24),
                 Text(
-                  'Great job!',
+                  'Great work!',
                   style: theme.textTheme.headlineMedium?.copyWith(
                     fontWeight: FontWeight.bold,
                   ),
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'You reviewed $_reviewedCount flashcards this session.',
+                  'You reviewed $_reviewedCount ${_reviewedCount == 1 ? 'flashcard' : 'flashcards'} in this session.',
                   textAlign: TextAlign.center,
                   style: const TextStyle(color: Colors.grey, fontSize: 15),
                 ),
@@ -863,7 +918,7 @@ class _FlashcardStudyScreenState extends State<FlashcardStudyScreen>
                       padding: const EdgeInsets.symmetric(vertical: 14),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                     ),
-                    child: const Text('Back to flashcards', style: TextStyle(fontWeight: FontWeight.bold)),
+                    child: const Text('Back to Flashcards', style: TextStyle(fontWeight: FontWeight.bold)),
                   ),
                 ),
                 const SizedBox(height: 12),

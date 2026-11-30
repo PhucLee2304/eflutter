@@ -6,8 +6,10 @@ import 'package:eflutter/data/models/exam_attempt.dart';
 import 'package:eflutter/data/models/exam_questions.dart';
 import 'package:eflutter/data/repositories/exam_repository.dart';
 import 'package:eflutter/generated/colors.gen.dart';
+import 'package:eflutter/presentation/ai/ask_ai_selectable_text.dart';
 import 'package:eflutter/presentation/classrooms/gradebook_widgets.dart';
 import 'package:eflutter/presentation/exams/attempt/question_palette.dart';
+import 'package:eflutter/presentation/exams/error_dna_card.dart';
 import 'package:eflutter/presentation/exams/widgets/exam_audio_player.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -19,6 +21,7 @@ class AssignmentReviewView extends StatefulWidget {
     required this.attemptId,
     required this.onBack,
     this.title,
+    this.enableAskAi = false,
   });
 
   final int attemptId;
@@ -26,6 +29,7 @@ class AssignmentReviewView extends StatefulWidget {
 
   /// Tên bài giao (nếu đã có trong danh sách); null thì dùng tên đề.
   final String? title;
+  final bool enableAskAi;
 
   @override
   State<AssignmentReviewView> createState() => _AssignmentReviewViewState();
@@ -97,13 +101,16 @@ class _AssignmentReviewViewState extends State<AssignmentReviewView> {
 
   List<Widget> _content(ExamAttempt attempt) {
     final submitted = attempt.status == 'SUBMITTED';
+    final askAi = widget.enableAskAi && submitted && !attempt.isAssignment;
     final questions = [
       for (final section in attempt.questions) ...orderedSectionQuestions(section),
     ];
     final scored = questions.where((question) => !question.excludedFromScore);
     final correct =
         attempt.correctAnswers ?? scored.where((question) => question.isCorrect == true).length;
-    final wrong = scored.length - correct;
+    final wrong = askAi
+        ? scored.where((question) => question.selectedOptionId != null && question.isCorrect != true).length
+        : scored.length - correct;
     final numbers = reviewQuestionNumbers(attempt.questions);
     final maxScore = attempt.exam?.type.toUpperCase() == 'TOEIC' ? 990 : 10;
     final sections = attempt.questions;
@@ -115,6 +122,7 @@ class _AssignmentReviewViewState extends State<AssignmentReviewView> {
             section: section,
             showTitle: sections.length > 1,
             submitted: submitted,
+            askAi: askAi,
             numbers: numbers,
             keyFor: _keyFor,
           ),
@@ -148,6 +156,14 @@ class _AssignmentReviewViewState extends State<AssignmentReviewView> {
         ],
       ),
       const SizedBox(height: 12),
+      if (askAi && scored.isNotEmpty && (attempt.exam?.type.toUpperCase() == 'TOEIC' || attempt.exam?.type.toUpperCase() == 'THPT')) ...[
+        ErrorDnaCard(
+          key: ValueKey('error-dna-${attempt.id}'),
+          attempt: attempt,
+          onQuestionTap: _scrollTo,
+        ),
+        const SizedBox(height: 12),
+      ],
       LayoutBuilder(
         builder: (context, constraints) {
           if (constraints.maxWidth < _sideWidthBreakpoint) {
@@ -408,17 +424,33 @@ class _PaletteCard extends StatelessWidget {
   );
 }
 
+Widget _reviewLearningText(
+  String value, {
+  required bool askAi,
+  TextStyle? style,
+  String? contextText,
+}) => askAi
+    ? AskAiSelectableText(value, source: 'selfStudyReview', style: style, contextText: contextText)
+    : Text(value, style: style);
+
+Widget _reviewHeading(String value, TextStyle style, {required bool askAi}) {
+  final heading = Text(value, style: style);
+  return askAi ? SelectionContainer.disabled(child: heading) : heading;
+}
+
 class _ReviewSection extends StatelessWidget {
   const _ReviewSection({
     required this.section,
     required this.showTitle,
     required this.submitted,
+    required this.askAi,
     required this.numbers,
     required this.keyFor,
   });
   final ExamQuestionsSection section;
   final bool showTitle;
   final bool submitted;
+  final bool askAi;
   final Map<int, int> numbers;
   final GlobalKey Function(int questionId) keyFor;
 
@@ -429,16 +461,21 @@ class _ReviewSection extends StatelessWidget {
       if (showTitle)
         Padding(
           padding: const EdgeInsets.only(bottom: 12),
-          child: Text(
+          child: _reviewHeading(
             section.title.isEmpty ? section.code : section.title,
-            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: Gb.text),
+            const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: Gb.text),
+            askAi: askAi,
           ),
         ),
       for (final group in section.groups) ...[
         if (group.instruction.isNotEmpty)
           Padding(
             padding: const EdgeInsets.only(bottom: 10),
-            child: Text(group.instruction, style: const TextStyle(fontStyle: FontStyle.italic)),
+            child: _reviewLearningText(
+              group.instruction,
+              askAi: askAi,
+              style: const TextStyle(fontStyle: FontStyle.italic),
+            ),
           ),
         for (final imageUrl in group.imageUrls)
           Padding(
@@ -463,9 +500,12 @@ class _ReviewSection extends StatelessWidget {
             question: question,
             number: numbers[question.id] ?? question.order,
             submitted: submitted,
+            askAi: askAi,
           ),
-        if (group.transcript.isNotEmpty) _Explanation('TRANSCRIPT', group.transcript),
-        if (group.explanation.isNotEmpty) _Explanation('GROUP EXPLANATION', group.explanation),
+        if (group.transcript.isNotEmpty)
+          _Explanation('TRANSCRIPT', group.transcript, askAi: askAi),
+        if (group.explanation.isNotEmpty)
+          _Explanation('GROUP EXPLANATION', group.explanation, askAi: askAi),
       ],
       // Câu lẻ (không thuộc nhóm) nằm sau các nhóm, như bảng câu hỏi.
       for (final question in section.questions)
@@ -474,6 +514,7 @@ class _ReviewSection extends StatelessWidget {
           question: question,
           number: numbers[question.id] ?? question.order,
           submitted: submitted,
+          askAi: askAi,
         ),
     ],
   );
@@ -485,10 +526,12 @@ class _QuestionCard extends StatelessWidget {
     required this.question,
     required this.number,
     required this.submitted,
+    required this.askAi,
   });
   final ExamQuestion question;
   final int number;
   final bool submitted;
+  final bool askAi;
 
   @override
   Widget build(BuildContext context) {
@@ -509,13 +552,14 @@ class _QuestionCard extends StatelessWidget {
             spacing: 8,
             children: [
               Expanded(
-                child: Text(
+                child: _reviewHeading(
                   'Question $number',
-                  style: const TextStyle(
+                  const TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w500,
                     color: Gb.muted,
                   ),
+                  askAi: askAi,
                 ),
               ),
               if (question.excludedFromScore) const NotScoredBadge(),
@@ -527,18 +571,22 @@ class _QuestionCard extends StatelessWidget {
                     : const GbPill('Wrong', background: Gb.redBg, foreground: Gb.red),
             ],
           ),
-          Text(
+          _reviewLearningText(
             question.content.isEmpty ? 'Choose the correct answer.' : question.content,
+            askAi: askAi && question.content.isNotEmpty,
             style: const TextStyle(fontSize: 15, color: Gb.text),
           ),
           const SizedBox(height: 2),
           for (final option in question.options)
             _OptionRow(
               option: option,
+              questionText: question.content,
               selected: option.id == question.selectedOptionId,
               correct: submitted && option.id == question.correctOptionId,
+              askAi: askAi,
             ),
-          if (question.explanation.isNotEmpty) _Explanation('EXPLANATION', question.explanation),
+          if (question.explanation.isNotEmpty)
+            _Explanation('EXPLANATION', question.explanation, askAi: askAi),
         ],
       ),
     );
@@ -546,13 +594,23 @@ class _QuestionCard extends StatelessWidget {
 }
 
 class _OptionRow extends StatelessWidget {
-  const _OptionRow({required this.option, required this.selected, required this.correct});
+  const _OptionRow({
+    required this.option,
+    required this.questionText,
+    required this.selected,
+    required this.correct,
+    required this.askAi,
+  });
   final ExamQuestionOption option;
+  final String questionText;
   final bool selected;
   final bool correct;
+  final bool askAi;
 
   @override
   Widget build(BuildContext context) {
+    final optionText = option.content?.trim() ?? '';
+    final questionContext = 'Question: ${questionText.trim()}\nOption: $optionText';
     final color = correct
         ? Gb.green
         : selected
@@ -593,8 +651,12 @@ class _OptionRow extends StatelessWidget {
             ),
           ),
           Expanded(
-            child: Text(
-              option.content?.trim() ?? '',
+            child: _reviewLearningText(
+              optionText,
+              askAi: askAi && optionText.isNotEmpty,
+              contextText: questionText.trim().isNotEmpty && questionContext.length <= 600
+                  ? questionContext
+                  : null,
               style: const TextStyle(fontSize: 14, color: Gb.text),
             ),
           ),
@@ -610,9 +672,10 @@ class _OptionRow extends StatelessWidget {
 }
 
 class _Explanation extends StatelessWidget {
-  const _Explanation(this.title, this.value);
+  const _Explanation(this.title, this.value, {required this.askAi});
   final String title;
   final String value;
+  final bool askAi;
 
   @override
   Widget build(BuildContext context) => Container(
@@ -623,16 +686,21 @@ class _Explanation extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       spacing: 4,
       children: [
-        Text(
+        _reviewHeading(
           title,
-          style: const TextStyle(
+          const TextStyle(
             fontSize: 11,
             fontWeight: FontWeight.w600,
             letterSpacing: .4,
             color: Gb.faint,
           ),
+          askAi: askAi,
         ),
-        Text(value, style: const TextStyle(fontSize: 13, color: ColorName.labelSecondary)),
+        _reviewLearningText(
+          value,
+          askAi: askAi,
+          style: const TextStyle(fontSize: 13, color: ColorName.labelSecondary),
+        ),
       ],
     ),
   );

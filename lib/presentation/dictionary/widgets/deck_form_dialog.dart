@@ -143,7 +143,7 @@ class _DeckFormDialogState extends State<DeckFormDialog> {
                   const SizedBox(width: 14),
                   Expanded(
                     child: Text(
-                      isEditing ? 'Edit deck' : 'Create new deck',
+                      isEditing ? 'Edit deck' : 'Create a new deck',
                       style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
                     ),
                   ),
@@ -174,7 +174,7 @@ class _DeckFormDialogState extends State<DeckFormDialog> {
                 maxLines: 2,
                 decoration: InputDecoration(
                   labelText: 'Description (optional)',
-                  hintText: 'Goal or topic of this deck...',
+                  hintText: 'Describe the goal or topic of this deck...',
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                   prefixIcon: const Icon(Icons.description_outlined),
                 ),
@@ -183,7 +183,7 @@ class _DeckFormDialogState extends State<DeckFormDialog> {
 
               // Chọn màu
               Text(
-                'Color:',
+                'Deck color:',
                 style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
               ),
               const SizedBox(height: 8),
@@ -248,7 +248,7 @@ class _DeckFormDialogState extends State<DeckFormDialog> {
                       _isSubmitting
                           ? 'Saving...'
                           : isEditing
-                              ? 'Update'
+                              ? 'Update deck'
                               : 'Create deck',
                     ),
                   ),

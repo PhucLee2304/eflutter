@@ -88,10 +88,10 @@ class _SaveWordToDecksDialogState extends State<SaveWordToDecksDialog> {
           _isLoading = false;
         });
       }
-    } catch (e) {
+    } catch (_) {
       if (mounted) {
         setState(() {
-          _errorMessage = e.toString();
+          _errorMessage = 'Could not load decks. Please try again.';
           _isLoading = false;
         });
       }
@@ -104,9 +104,9 @@ class _SaveWordToDecksDialogState extends State<SaveWordToDecksDialog> {
       final confirm = await showDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(
-          title: const Text('Unsave word?'),
+          title: const Text('Remove saved word?'),
           content: Text(
-            '"${widget.wordText}" will be removed from all decks. Are you sure?',
+            '"${widget.wordText}" will be removed from all decks. Continue?',
           ),
           actions: [
             TextButton(
@@ -116,7 +116,7 @@ class _SaveWordToDecksDialogState extends State<SaveWordToDecksDialog> {
             FilledButton(
               style: FilledButton.styleFrom(backgroundColor: Colors.red),
               onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Remove'),
+              child: const Text('Remove word'),
             ),
           ],
         ),
@@ -180,7 +180,7 @@ class _SaveWordToDecksDialogState extends State<SaveWordToDecksDialog> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Save word',
+                          'Save word to decks',
                           style: theme.textTheme.titleMedium?.copyWith(
                             fontWeight: FontWeight.bold,
                           ),
@@ -211,6 +211,7 @@ class _SaveWordToDecksDialogState extends State<SaveWordToDecksDialog> {
                   ),
                   IconButton(
                     icon: const Icon(Icons.close),
+                    tooltip: 'Close',
                     onPressed: _isSaving ? null : () => Navigator.of(context).pop(false),
                   ),
                 ],
@@ -263,7 +264,7 @@ class _SaveWordToDecksDialogState extends State<SaveWordToDecksDialog> {
                                       const SizedBox(width: 10),
                                       const Expanded(
                                         child: Text(
-                                          'You have no decks yet. Create your first one below!',
+                                          'You have no decks yet. Create your first deck below!',
                                           style: TextStyle(fontSize: 13),
                                         ),
                                       ),
@@ -311,7 +312,7 @@ class _SaveWordToDecksDialogState extends State<SaveWordToDecksDialog> {
                                         ),
                                       ),
                                       subtitle: Text(
-                                        '${deck.cardCount} words ${deck.dueCount > 0 ? '• ${deck.dueCount} due' : ''}',
+                                        '${deck.cardCount} ${deck.cardCount == 1 ? 'word' : 'words'}${deck.dueCount > 0 ? ' • ${deck.dueCount} due' : ''}',
                                         style: TextStyle(
                                           fontSize: 12,
                                           color: deck.dueCount > 0 ? Colors.orange.shade800 : null,
@@ -356,7 +357,7 @@ class _SaveWordToDecksDialogState extends State<SaveWordToDecksDialog> {
                                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                         children: [
                                           Text(
-                                            'Create & add to a new deck:',
+                                            'Create and add to a new deck:',
                                             style: theme.textTheme.labelMedium?.copyWith(
                                               fontWeight: FontWeight.bold,
                                               color: colorScheme.primary,
@@ -403,7 +404,7 @@ class _SaveWordToDecksDialogState extends State<SaveWordToDecksDialog> {
                                 controller: _noteController,
                                 maxLines: 2,
                                 decoration: InputDecoration(
-                                  hintText: 'Memory tips, usage context, your own examples...',
+                                  hintText: 'Memory tip, context, or your own example...',
                                   isDense: true,
                                   border: OutlineInputBorder(
                                     borderRadius: BorderRadius.circular(8),
@@ -435,7 +436,7 @@ class _SaveWordToDecksDialogState extends State<SaveWordToDecksDialog> {
                             child: AppLoader(),
                           )
                         : const Icon(Icons.check, size: 18),
-                    label: Text(_isSaving ? 'Saving...' : 'Save'),
+                    label: Text(_isSaving ? 'Saving...' : 'Save to decks'),
                   ),
                 ],
               ),

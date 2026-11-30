@@ -11,6 +11,7 @@ import 'package:eflutter/generated/colors.gen.dart';
 import 'package:eflutter/presentation/app/navigation/app_routes.dart';
 import 'package:eflutter/presentation/exams/cubit/exam_history_cubit.dart';
 import 'package:eflutter/presentation/exams/exam_history_refresh.dart';
+import 'package:eflutter/presentation/exams/personal_study_plan_card.dart';
 import 'package:eflutter/presentation/exams/self_study/self_study_header.dart';
 import 'package:eflutter/presentation/exams/self_study/self_study_stats.dart';
 import 'package:flutter/material.dart';
@@ -33,6 +34,7 @@ class _ExamHistoryScreenState extends State<ExamHistoryScreen> {
   late final ExamHistoryCubit _cubit;
   final _searchController = TextEditingController();
   Timer? _searchDebounce;
+  int _planRevision = 0;
 
   @override
   void initState() {
@@ -77,6 +79,7 @@ class _ExamHistoryScreenState extends State<ExamHistoryScreen> {
             child: RefreshIndicator(
               onRefresh: () async {
                 await Future.wait([_cubit.refresh(), SelfStudyStatsStore.instance.reload()]);
+                if (mounted) setState(() => _planRevision++);
               },
               child: CustomScrollView(
                 slivers: [
@@ -110,6 +113,19 @@ class _ExamHistoryScreenState extends State<ExamHistoryScreen> {
                       ),
                     ),
                   ),
+                  if (state.examType != null)
+                    SliverToBoxAdapter(
+                      child: _Centered(
+                        padding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
+                        child: ValueListenableBuilder<int>(
+                          valueListenable: examHistoryRevision,
+                          builder: (context, revision, _) => PersonalStudyPlanCard(
+                            key: ValueKey('${state.examType}:$revision:$_planRevision'),
+                            examType: state.examType!,
+                          ),
+                        ),
+                      ),
+                    ),
                   if (state.isLoading && state.attempts.isEmpty)
                     const SliverFillRemaining(hasScrollBody: false, child: AppLoader())
                   else if (state.attempts.isEmpty)

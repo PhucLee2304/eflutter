@@ -4,12 +4,15 @@ import 'package:eflutter/data/models/topic_lesson.dart';
 import 'package:eflutter/data/models/topic_lesson_detail.dart';
 import 'package:eflutter/data/models/topic_transcript.dart';
 import 'package:eflutter/generated/colors.gen.dart';
+import 'package:eflutter/presentation/ai/ask_ai_selectable_text.dart';
+import 'package:eflutter/presentation/ai/selected_text_ai_sheet.dart';
 import 'package:eflutter/presentation/app/navigation/app_routes.dart';
 import 'package:eflutter/presentation/topics/cubit/lesson_detail_cubit.dart';
 import 'package:eflutter/presentation/topics/cubit/topic_cubit.dart';
 import 'package:eflutter/presentation/topics/widgets/lesson_audio_player.dart';
 import 'package:eflutter/presentation/topics/widgets/lesson_icon_button.dart';
 import 'package:eflutter/presentation/topics/widgets/lesson_video_player.dart';
+import 'package:eflutter/presentation/topics/widgets/transcript_ask_ai_row.dart';
 import 'package:eflutter/presentation/topics/widgets/topic_header.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -166,6 +169,12 @@ class _LessonDetailScreenState extends State<LessonDetailScreen> {
     _isSeeking = false;
   }
 
+  void _explainTranscript(TopicTranscript transcript) {
+    if (mounted) {
+      SelectedTextAiSheet.showTranscript(context, transcript.content);
+    }
+  }
+
   void _goBack() =>
       context.go(topicLessonsPath(widget.topicId, widget.sectionId));
 
@@ -272,13 +281,16 @@ class _LessonDetailScreenState extends State<LessonDetailScreen> {
           }),
           SizedBox(
             height: 624,
-            child: listen(
-              (selectedId) => _AudioTranscriptList(
-                transcripts: transcripts,
-                selectedTranscriptId: selectedId,
-                scrollController: _transcriptScrollController,
-                transcriptKeyBuilder: transcriptKey,
-                onTranscriptTap: _seekTo,
+            child: AskAiBrowserMenuScope(
+              child: listen(
+                (selectedId) => _AudioTranscriptList(
+                  transcripts: transcripts,
+                  selectedTranscriptId: selectedId,
+                  scrollController: _transcriptScrollController,
+                  transcriptKeyBuilder: transcriptKey,
+                  onTranscriptTap: _seekTo,
+                  onTranscriptAskAi: _explainTranscript,
+                ),
               ),
             ),
           ),
@@ -310,17 +322,20 @@ class _LessonDetailScreenState extends State<LessonDetailScreen> {
 
     Widget panel(double height) => SizedBox(
       height: height,
-      child: listen(
-        (selectedId) => _TranscriptPanel(
-          transcripts: lesson.transcripts,
-          scrollController: _transcriptScrollController,
-          selectedTranscriptId: selectedId,
-          transcriptKeyBuilder: transcriptKey,
-          autoScroll: _autoScroll,
-          onToggleAutoScroll: () => setState(() => _autoScroll = !_autoScroll),
-          isRepeating: _repeatTranscriptId != null,
-          onToggleRepeat: toggleRepeat(selectedId),
-          onTranscriptTap: _seekTo,
+      child: AskAiBrowserMenuScope(
+        child: listen(
+          (selectedId) => _TranscriptPanel(
+            transcripts: lesson.transcripts,
+            scrollController: _transcriptScrollController,
+            selectedTranscriptId: selectedId,
+            transcriptKeyBuilder: transcriptKey,
+            autoScroll: _autoScroll,
+            onToggleAutoScroll: () => setState(() => _autoScroll = !_autoScroll),
+            isRepeating: _repeatTranscriptId != null,
+            onToggleRepeat: toggleRepeat(selectedId),
+            onTranscriptTap: _seekTo,
+            onTranscriptAskAi: _explainTranscript,
+          ),
         ),
       ),
     );
@@ -400,6 +415,7 @@ class _TranscriptPanel extends StatelessWidget {
     required this.scrollController,
     required this.selectedTranscriptId,
     required this.onTranscriptTap,
+    required this.onTranscriptAskAi,
     required this.transcriptKeyBuilder,
     required this.autoScroll,
     required this.onToggleAutoScroll,
@@ -411,6 +427,7 @@ class _TranscriptPanel extends StatelessWidget {
   final ScrollController scrollController;
   final int? selectedTranscriptId;
   final ValueChanged<TopicTranscript> onTranscriptTap;
+  final ValueChanged<TopicTranscript> onTranscriptAskAi;
   final GlobalKey Function(int transcriptId) transcriptKeyBuilder;
   final bool autoScroll;
   final VoidCallback onToggleAutoScroll;
@@ -493,9 +510,11 @@ class _TranscriptPanel extends StatelessWidget {
                     itemBuilder: (context, index) {
                       final transcript = transcripts[index];
                       final isActive = index == activeIndex;
-                      return InkWell(
-                        key: transcriptKeyBuilder(transcript.id),
+                      return TranscriptAskAiRow(
+                        rowKey: transcriptKeyBuilder(transcript.id),
+                        content: transcript.content,
                         onTap: () => onTranscriptTap(transcript),
+                        onAskAi: () => onTranscriptAskAi(transcript),
                         child: Container(
                           padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
                           decoration: BoxDecoration(
@@ -573,6 +592,7 @@ class _AudioTranscriptList extends StatelessWidget {
     required this.scrollController,
     required this.transcriptKeyBuilder,
     required this.onTranscriptTap,
+    required this.onTranscriptAskAi,
   });
 
   final List<TopicTranscript> transcripts;
@@ -580,6 +600,7 @@ class _AudioTranscriptList extends StatelessWidget {
   final ScrollController scrollController;
   final GlobalKey Function(int transcriptId) transcriptKeyBuilder;
   final ValueChanged<TopicTranscript> onTranscriptTap;
+  final ValueChanged<TopicTranscript> onTranscriptAskAi;
 
   @override
   Widget build(BuildContext context) {
@@ -613,9 +634,11 @@ class _AudioTranscriptList extends StatelessWidget {
                     : index < activeIndex
                     ? ColorName.gray1
                     : ColorName.labelPrimary;
-                return InkWell(
-                  key: transcriptKeyBuilder(transcript.id),
+                return TranscriptAskAiRow(
+                  rowKey: transcriptKeyBuilder(transcript.id),
+                  content: transcript.content,
                   onTap: () => onTranscriptTap(transcript),
+                  onAskAi: () => onTranscriptAskAi(transcript),
                   child: Container(
                     constraints: const BoxConstraints(minHeight: 52),
                     padding: const EdgeInsets.fromLTRB(20, 8, 16, 8),
