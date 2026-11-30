@@ -168,28 +168,6 @@ class _PostDetailViewState extends State<PostDetailView> {
     }
   }
 
-  Widget _postCard(PostItem post) {
-    return PostCard(
-      post: post,
-      full: true,
-      readOnly: false,
-      onLike: _like,
-      onPin: _pin,
-      onEdit: _edit,
-      onDelete: _delete,
-      onComment: commentFocus.requestFocus,
-      footer: PostComments(
-        key: ValueKey(post.id),
-        repo: repo,
-        post: post,
-        readOnly: false,
-        focus: commentFocus,
-        onCommentAdded: _load,
-        focusCommentId: widget.commentId,
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final p = post;
@@ -206,7 +184,25 @@ class _PostDetailViewState extends State<PostDetailView> {
         ),
         const SizedBox(height: 8),
         if (p != null)
-          _postCard(p)
+          PostCard(
+            post: p,
+            full: true,
+            readOnly: false,
+            onLike: _like,
+            onPin: _pin,
+            onEdit: _edit,
+            onDelete: _delete,
+            onComment: commentFocus.requestFocus,
+            footer: PostComments(
+              key: ValueKey(p.id),
+              repo: repo,
+              post: p,
+              readOnly: false,
+              focus: commentFocus,
+              onCommentAdded: _load,
+              focusCommentId: widget.commentId,
+            ),
+          )
         else if (error != null)
           Center(
             child: FilledButton.icon(

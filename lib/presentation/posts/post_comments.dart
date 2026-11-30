@@ -267,12 +267,6 @@ class _PostCommentsState extends State<PostComments> {
     final theme = Theme.of(context);
     final small = comment.parentId != null;
     final focused = comment.id == highlighted;
-    final replyName = comment.replyToUser?.name;
-    final replyStyle = TextStyle(color: theme.colorScheme.primary, fontWeight: FontWeight.w600);
-    final content = TextSpan(children: [
-      if (replyName != null) TextSpan(text: '$replyName ', style: replyStyle),
-      TextSpan(text: comment.content),
-    ]);
     return Padding(
       key: focused ? _focusKey : null,
       padding: const EdgeInsets.only(bottom: 10),
@@ -301,7 +295,21 @@ class _PostCommentsState extends State<PostComments> {
                         comment.user?.name ?? 'User',
                         style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
                       ),
-                      Text.rich(content),
+                      Text.rich(
+                        TextSpan(
+                          children: [
+                            if (comment.replyToUser != null)
+                              TextSpan(
+                                text: '${comment.replyToUser!.name} ',
+                                style: TextStyle(
+                                  color: theme.colorScheme.primary,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            TextSpan(text: comment.content),
+                          ],
+                        ),
+                      ),
                     ],
                   ),
                 ),
