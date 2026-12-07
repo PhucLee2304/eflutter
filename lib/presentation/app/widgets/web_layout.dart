@@ -3,6 +3,7 @@ import 'package:eflutter/presentation/app/cubit/app_cubit.dart';
 import 'package:eflutter/presentation/app/navigation/app_routes.dart';
 import 'package:eflutter/presentation/app/navigation/navigation_item.dart';
 import 'package:eflutter/presentation/app/widgets/main_app_bar.dart';
+import 'package:eflutter/presentation/app/widgets/side_decorations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -68,7 +69,20 @@ class WebLayout extends StatelessWidget {
 
                   const VerticalDivider(width: 1, thickness: 1),
                 ],
-                Expanded(child: navigationShell),
+                Expanded(
+                  child: Stack(
+                    children: [
+                      Positioned.fill(child: navigationShell),
+                      if (!isMobile &&
+                          !{
+                            NavigationItem.dictionaryItem,
+                            NavigationItem.grammarItem,
+                            NavigationItem.aiChatItem,
+                          }.contains(selectedItem))
+                        const Positioned.fill(child: SideDecorations()),
+                    ],
+                  ),
+                ),
               ],
             ),
           ),
