@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:eflutter/core/di/injection.dart';
 import 'package:eflutter/data/data_sources/ai_remote_data.dart';
 import 'package:eflutter/data/models/dictionary/word.dart';
+import 'package:eflutter/data/models/ai_chat.dart';
 import 'package:eflutter/data/models/error_dna.dart';
 import 'package:eflutter/data/models/personal_study_plan.dart';
 import 'package:eflutter/data/models/grammar/grammar_unit.dart';
@@ -10,13 +11,25 @@ class AiService {
   final AiRemoteData _remote;
 
   AiService()
-      : _remote = getIt.isRegistered<AiRemoteData>()
-            ? getIt<AiRemoteData>()
-            : AiRemoteData(getIt<Dio>());
+    : _remote = getIt.isRegistered<AiRemoteData>()
+          ? getIt<AiRemoteData>()
+          : AiRemoteData(getIt<Dio>());
 
   /// Gửi tin nhắn của người dùng và trả về câu trả lời từ AI.
-  Future<String> sendMessage(String message) {
-    return _remote.sendMessage(message);
+  Future<AiChatReply> sendMessage(String message, {int? conversationId}) {
+    return _remote.sendMessage(message, conversationId: conversationId);
+  }
+
+  Future<AiChatConversationPage> listConversations({int page = 1}) {
+    return _remote.listConversations(page: page);
+  }
+
+  Future<AiChatConversationDetail> getConversation(int id, {int page = 1}) {
+    return _remote.getConversation(id, page: page);
+  }
+
+  Future<void> deleteConversation(int id) {
+    return _remote.deleteConversation(id);
   }
 
   /// Gọi AI để giải thích chi tiết một từ vựng (Phase 2 RAG).
