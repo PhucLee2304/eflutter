@@ -33,7 +33,8 @@ import 'package:eflutter/presentation/grammar/grammar_lesson_screen.dart';
 import 'package:eflutter/presentation/ai/ai_chat_screen.dart';
 
 enum NavigationItemGroup {
-  general('General');
+  general('General'),
+  admin('Admin');
 
   final String title;
 
@@ -48,14 +49,11 @@ class NavigationItem {
   final AppRoutes route;
   final Widget screen;
   final List<RouteBase> subRoutes;
-  final String? parentTitle;
-  final IconData? parentIcon;
-  final bool isChild;
 
   /// Chỉ hiện trên sidebar web với tài khoản role ADMIN.
   final bool adminOnly;
 
-  /// Route cùng cấp nằm chung nhánh shell, vd Self-study gồm cả /exams/thpt và /histories.
+  /// Route cùng cấp nằm chung nhánh shell, vd Practice Tests gồm cả /exams/thpt và /histories.
   final List<RouteBase> siblingRoutes;
 
   const NavigationItem({
@@ -66,9 +64,6 @@ class NavigationItem {
     required this.route,
     required this.screen,
     this.subRoutes = const [],
-    this.parentTitle,
-    this.parentIcon,
-    this.isChild = false,
     this.adminOnly = false,
     this.siblingRoutes = const [],
   });
@@ -82,7 +77,7 @@ class NavigationItem {
 
   static final allItems = itemGroups.values.expand((e) => e).toList();
   static final webShellBranches = [...allItems, notificationItem];
-  static final mobileShellBranches = [homeItem, topicItem, classroomsItem, profileItem, otherItem];
+  static final mobileShellBranches = [homeItem, topicItem, classroomsItem, profileItem];
   static final mobileOtherItems = [
     ...allItems.where((e) => !mobileShellBranches.contains(e) && !e.adminOnly),
     notificationItem,
@@ -98,10 +93,8 @@ class NavigationItem {
       grammarItem,
       aiChatItem,
       profileItem,
-      otherItem,
-      adminStatsItem,
-      adminUsersItem,
     ],
+    NavigationItemGroup.admin: [adminStatsItem, adminUsersItem],
   };
 
   static final adminStatsItem = const NavigationItem(
@@ -110,9 +103,6 @@ class NavigationItem {
     selectedIcon: SolarIconsBold.chart,
     route: AppRoutes.adminStats,
     screen: AdminStatsScreen(),
-    parentTitle: 'Admin',
-    parentIcon: SolarIconsOutline.shieldCheck,
-    isChild: true,
     adminOnly: true,
   );
 
@@ -122,9 +112,6 @@ class NavigationItem {
     selectedIcon: SolarIconsBold.usersGroupRounded,
     route: AppRoutes.adminUsers,
     screen: AdminUsersScreen(),
-    parentTitle: 'Admin',
-    parentIcon: SolarIconsOutline.shieldCheck,
-    isChild: true,
     adminOnly: true,
   );
 
@@ -169,8 +156,8 @@ class NavigationItem {
 
   static final classroomsItem = NavigationItem(
     title: 'Classrooms',
-    icon: Icons.groups_outlined,
-    selectedIcon: Icons.groups,
+    icon: SolarIconsOutline.squareAcademicCap,
+    selectedIcon: SolarIconsBold.squareAcademicCap,
     route: AppRoutes.classrooms,
     screen: const ClassroomListScreen(),
     // Mọi URL của một lớp dùng chung page key nên đổi tab/màn con chỉ cập nhật
@@ -242,8 +229,8 @@ class NavigationItem {
   static final topicItem = NavigationItem(
     title: 'Topics',
     shortTitle: 'Topics',
-    icon: SolarIconsOutline.notebook,
-    selectedIcon: SolarIconsBold.notebook,
+    icon: SolarIconsOutline.notebookBookmark,
+    selectedIcon: SolarIconsBold.notebookBookmark,
     route: AppRoutes.topic,
     screen: const TopicScreen(),
     subRoutes: [
@@ -292,13 +279,13 @@ class NavigationItem {
 
   static const _invalidTopicUrl = Scaffold(body: Center(child: Text('Invalid topic URL')));
 
-  /// Một mục "Self-study" cho cả TOEIC, THPT và lịch sử tự luyện; URL cũ giữ nguyên,
+  /// Một mục "Practice Tests" cho cả TOEIC, THPT và lịch sử tự luyện; URL cũ giữ nguyên,
   /// màn nào cũng có header chuyển qua lại giữa ba route này.
   static final selfStudyItem = NavigationItem(
-    title: 'Self-study',
+    title: 'Practice Tests',
     shortTitle: 'Practice',
-    icon: SolarIconsOutline.target,
-    selectedIcon: SolarIconsBold.target,
+    icon: SolarIconsOutline.stopwatch,
+    selectedIcon: SolarIconsBold.stopwatch,
     route: AppRoutes.examToeic,
     screen: const ExamListScreen(examType: 'TOEIC'),
     subRoutes: [_examDetailRoute],
@@ -364,22 +351,11 @@ class NavigationItem {
     },
   );
 
-  static final otherItem = NavigationItem(
-    title: 'Other',
-    icon: SolarIconsOutline.plain3,
-    selectedIcon: SolarIconsBold.plain3,
-    route: AppRoutes.other,
-    screen: const Placeholder(),
-    subRoutes: [
-      GoRoute(path: AppRoutes.subOther.path, builder: (context, state) => const Placeholder()),
-    ],
-  );
-
   static final dictionaryItem = NavigationItem(
     title: 'Dictionary',
     shortTitle: 'Dictionary',
-    icon: SolarIconsOutline.book,
-    selectedIcon: SolarIconsBold.book,
+    icon: SolarIconsOutline.sortByAlphabet,
+    selectedIcon: SolarIconsBold.sortByAlphabet,
     route: AppRoutes.dictionary,
     screen: const DictionarySearchScreen(),
     subRoutes: [
@@ -399,8 +375,8 @@ class NavigationItem {
   static final grammarItem = NavigationItem(
     title: 'Grammar',
     shortTitle: 'Grammar',
-    icon: SolarIconsOutline.pen2,
-    selectedIcon: SolarIconsBold.pen2,
+    icon: SolarIconsOutline.textSquare,
+    selectedIcon: SolarIconsBold.textSquare,
     route: AppRoutes.grammar,
     screen: const GrammarCurriculumScreen(),
     subRoutes: [
@@ -422,8 +398,8 @@ class NavigationItem {
   static final aiChatItem = NavigationItem(
     title: 'AI Tutor',
     shortTitle: 'AI Tutor',
-    icon: Icons.smart_toy_outlined,
-    selectedIcon: Icons.smart_toy,
+    icon: SolarIconsOutline.chatRoundDots,
+    selectedIcon: SolarIconsBold.chatRoundDots,
     route: AppRoutes.aiChat,
     screen: const AiChatScreen(),
   );

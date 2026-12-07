@@ -1,11 +1,11 @@
 {
-    "name": "eflutter",
-    "short_name": "eflutter",
+    "name": "Ego",
+    "short_name": "Ego",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#FFFFFF",
+    "theme_color": "#0483CA",
+    "description": "Ego – nền tảng học tiếng Anh",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

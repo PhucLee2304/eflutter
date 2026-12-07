@@ -106,7 +106,7 @@ class _TopicListView extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const TopicHeader(
-          icon: SolarIconsBold.notebook,
+          icon: SolarIconsBold.notebookBookmark,
           title: 'Topics',
           subtitle: 'Choose a topic to start learning',
         ),

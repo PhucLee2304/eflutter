@@ -42,7 +42,7 @@ class WebLayout extends StatelessWidget {
             entry.key: entry.value
                 .where((item) => isAdmin || !item.adminOnly)
                 .toList(),
-        };
+        }..removeWhere((_, items) => items.isEmpty);
         return Scaffold(
           appBar: MainAppBar(
             onNotificationPressed: () => context.go(notificationsPath),
@@ -244,7 +244,6 @@ class _NavigationSideBarGroup extends StatefulWidget {
 
 class _NavigationSideBarGroupState extends State<_NavigationSideBarGroup> {
   bool isGroupExpanded = true;
-  final Map<String, bool> _expandedParents = {};
 
   void toggleGroupExpanded() {
     setState(() {
@@ -252,17 +251,8 @@ class _NavigationSideBarGroupState extends State<_NavigationSideBarGroup> {
     });
   }
 
-  bool _isParentExpanded(String title) => _expandedParents[title] ?? true;
-
-  void _toggleParentExpanded(String title) {
-    setState(() {
-      _expandedParents[title] = !_isParentExpanded(title);
-    });
-  }
-
   @override
   Widget build(BuildContext context) {
-    String? previousParentTitle;
     return Column(
       spacing: 4,
       crossAxisAlignment: widget.isExpanded
@@ -315,69 +305,13 @@ class _NavigationSideBarGroupState extends State<_NavigationSideBarGroup> {
                   Builder(
                     builder: (context) {
                       final isSelected = widget.selectedItem == item;
-                      final parentTitle = item.parentTitle;
-                      final showParentTitle =
-                          widget.isExpanded &&
-                          parentTitle != null &&
-                          parentTitle != previousParentTitle;
-                      previousParentTitle = parentTitle ?? previousParentTitle;
-                      final isParentExpanded = parentTitle == null
-                          ? true
-                          : _isParentExpanded(parentTitle);
-
                       return Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          if (showParentTitle)
-                            InkWell(
-                              onTap: () => _toggleParentExpanded(parentTitle),
-                              borderRadius: BorderRadius.circular(8),
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 8,
-                                  vertical: 4,
-                                ),
-                                child: Row(
-                                  children: [
-                                    Icon(
-                                      item.parentIcon ?? item.icon,
-                                      color: ColorName.labelPrimary,
-                                      size: 20,
-                                    ),
-                                    const SizedBox(width: 8),
-                                    Expanded(
-                                      child: Text(
-                                        parentTitle,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: const TextStyle(
-                                          fontSize: 14,
-                                          fontWeight: FontWeight.w500,
-                                          color: ColorName.labelPrimary,
-                                        ),
-                                      ),
-                                    ),
-                                    Icon(
-                                      isParentExpanded
-                                          ? SolarIconsOutline.altArrowDown
-                                          : SolarIconsOutline.altArrowRight,
-                                      color: ColorName.labelSecondary,
-                                      size: 16,
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          if (isParentExpanded)
                             InkWell(
                               onTap: () => widget.onTabTapped(item),
                               borderRadius: BorderRadius.circular(8),
                               child: Container(
-                                margin: EdgeInsets.only(
-                                  left: widget.isExpanded && item.isChild
-                                      ? 12
-                                      : 0,
-                                ),
                                 padding: const EdgeInsets.symmetric(
                                   horizontal: 8,
                                   vertical: 4,

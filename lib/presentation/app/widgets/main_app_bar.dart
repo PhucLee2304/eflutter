@@ -1,5 +1,6 @@
 import 'package:eflutter/core/utils/helpers/platform/platform_helper.dart';
 import 'package:eflutter/core/di/injection.dart';
+import 'package:eflutter/generated/assets.gen.dart';
 import 'package:eflutter/generated/colors.gen.dart';
 import 'package:eflutter/presentation/app/cubit/app_cubit.dart';
 import 'package:eflutter/presentation/app/navigation/app_routes.dart';
@@ -38,21 +39,16 @@ class _MainAppBarState extends State<MainAppBar> {
                 context.push(AppRoutes.log.path);
               }
             },
-            child: SizedBox(
-              height: 54,
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  const AppLogo(width: 40),
-                  Text(
-                    state.appInfo.buildName,
-                    style: const TextStyle(fontSize: 10, color: ColorName.labelSecondary),
-                  ),
-                ],
-              ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              spacing: 6,
+              children: [
+                const AppLogo(width: 50, height: 50),
+                Assets.images.wordmark.svg(height: 46),
+              ],
             ),
           ),
-          titleSpacing: 4,
+          titleSpacing: 16,
           centerTitle: false,
           actions: [
             AnimatedBuilder(
