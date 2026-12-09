@@ -1,3 +1,4 @@
+import 'package:go_router/go_router.dart';
 import 'package:eflutter/generated/colors.gen.dart';
 import 'package:eflutter/presentation/app/cubit/app_cubit.dart';
 import 'package:eflutter/presentation/app/navigation/app_routes.dart';
@@ -6,7 +7,6 @@ import 'package:eflutter/presentation/app/widgets/main_app_bar.dart';
 import 'package:eflutter/presentation/app/widgets/side_decorations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:go_router/go_router.dart';
 import 'package:solar_icons/solar_icons.dart';
 
 class WebLayout extends StatelessWidget {
@@ -78,7 +78,10 @@ class WebLayout extends StatelessWidget {
                             NavigationItem.dictionaryItem,
                             NavigationItem.grammarItem,
                             NavigationItem.aiChatItem,
-                          }.contains(selectedItem))
+                          }.contains(selectedItem) &&
+                          !GoRouterState.of(
+                            context,
+                          ).uri.path.contains('/rooms/'))
                         const Positioned.fill(child: SideDecorations()),
                     ],
                   ),
@@ -322,66 +325,64 @@ class _NavigationSideBarGroupState extends State<_NavigationSideBarGroup> {
                       return Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                            InkWell(
-                              onTap: () => widget.onTabTapped(item),
-                              borderRadius: BorderRadius.circular(8),
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 8,
-                                  vertical: 4,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: isSelected
-                                      ? ColorName.primary.withValues(alpha: 0.1)
-                                      : Colors.transparent,
-                                  borderRadius: BorderRadius.circular(8),
-                                ),
-                                child: Flex(
-                                  spacing: 8,
-                                  direction: widget.isExpanded
-                                      ? Axis.horizontal
-                                      : Axis.vertical,
-                                  children: [
-                                    Icon(
-                                      isSelected
-                                          ? item.selectedIcon
-                                          : item.icon,
-                                      color: isSelected
-                                          ? ColorName.primary
-                                          : ColorName.labelPrimary,
-                                      size: 20,
-                                    ),
-                                    widget.isExpanded
-                                        ? Expanded(
-                                            child: Text(
-                                              item.title,
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis,
-                                              style: TextStyle(
-                                                fontSize: 14,
-                                                fontWeight: FontWeight.w500,
-                                                color: isSelected
-                                                    ? ColorName.primary
-                                                    : ColorName.labelPrimary,
-                                              ),
-                                            ),
-                                          )
-                                        : Text(
-                                            item.shortTitle ?? item.title,
+                          InkWell(
+                            onTap: () => widget.onTabTapped(item),
+                            borderRadius: BorderRadius.circular(8),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 4,
+                              ),
+                              decoration: BoxDecoration(
+                                color: isSelected
+                                    ? ColorName.primary.withValues(alpha: 0.1)
+                                    : Colors.transparent,
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: Flex(
+                                spacing: 8,
+                                direction: widget.isExpanded
+                                    ? Axis.horizontal
+                                    : Axis.vertical,
+                                children: [
+                                  Icon(
+                                    isSelected ? item.selectedIcon : item.icon,
+                                    color: isSelected
+                                        ? ColorName.primary
+                                        : ColorName.labelPrimary,
+                                    size: 20,
+                                  ),
+                                  widget.isExpanded
+                                      ? Expanded(
+                                          child: Text(
+                                            item.title,
                                             maxLines: 1,
                                             overflow: TextOverflow.ellipsis,
                                             style: TextStyle(
-                                              fontSize: 12,
+                                              fontSize: 14,
                                               fontWeight: FontWeight.w500,
                                               color: isSelected
                                                   ? ColorName.primary
                                                   : ColorName.labelPrimary,
                                             ),
                                           ),
-                                  ],
-                                ),
+                                        )
+                                      : Text(
+                                          item.shortTitle ?? item.title,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.w500,
+                                            color: isSelected
+                                                ? ColorName.primary
+                                                : ColorName.labelPrimary,
+                                          ),
+                                        ),
+                                ],
                               ),
                             ),
+                          ),
                         ],
                       );
                     },

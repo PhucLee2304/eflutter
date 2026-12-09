@@ -83,7 +83,11 @@ class _Mascot extends StatelessWidget {
           ),
           child: Text(
             text,
-            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: _ink),
+            style: const TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              color: _ink,
+            ),
           ),
         ),
         CustomPaint(size: const Size(14, 8), painter: _TailPainter()),
