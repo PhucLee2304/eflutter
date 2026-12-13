@@ -8,6 +8,6 @@ class AppLogo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Assets.images.logo.image(width: width, height: height);
+    return Assets.images.logoSvg.svg(width: width, height: height);
   }
 }

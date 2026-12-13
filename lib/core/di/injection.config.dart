@@ -20,6 +20,7 @@ import 'package:eflutter/core/base/local_data_base.dart' as _i942;
 import 'package:eflutter/core/base/remote_data_base.dart' as _i90;
 import 'package:eflutter/core/di/register_module.dart' as _i63;
 import 'package:eflutter/core/loading/loading_service.dart' as _i513;
+import 'package:eflutter/data/data_sources/ai_remote_data.dart' as _i777;
 import 'package:eflutter/data/data_sources/dictionary_remote_data.dart'
     as _i100;
 import 'package:eflutter/data/data_sources/grammar_remote_data.dart' as _i123;
@@ -101,6 +102,9 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i649.AttemptIntegrityReporter>(),
         gh<_i744.LeaveGuard>(),
       ),
+    );
+    gh.lazySingleton<_i777.AiRemoteData>(
+      () => _i777.AiRemoteData(gh<_i361.Dio>()),
     );
     gh.lazySingleton<_i234.GrammarRepository>(
       () => _i234.GrammarRepository(gh<_i123.GrammarRemoteData>()),

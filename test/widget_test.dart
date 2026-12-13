@@ -26,7 +26,6 @@ void main() {
       AppRoutes.topic,
       AppRoutes.classrooms,
       AppRoutes.profile,
-      AppRoutes.other,
     ]);
     expect(NavigationItem.profileItem.title, 'Profile');
     expect(NavigationItem.profileItem.route.path, '/profile');
