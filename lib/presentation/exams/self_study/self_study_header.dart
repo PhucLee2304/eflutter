@@ -41,7 +41,7 @@ class _SelfStudyHeaderState extends State<SelfStudyHeader> {
                 spacing: 6,
                 children: [
                   Text(
-                    'Self-study',
+                    'Practice Tests',
                     style: TextStyle(
                       fontSize: 28,
                       fontWeight: FontWeight.w700,

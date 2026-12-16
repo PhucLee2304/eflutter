@@ -93,7 +93,7 @@ class _BrandPanel extends StatelessWidget {
                   children: [
                     ClipRRect(
                       borderRadius: BorderRadius.circular(10),
-                      child: Assets.images.logo.image(width: 44, height: 44),
+                      child: Assets.images.logoSvg.svg(width: 44, height: 44),
                     ),
                     const Text(
                       'Ego',
