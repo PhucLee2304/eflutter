@@ -1,4 +1,5 @@
 import 'package:eflutter/core/di/injection.dart';
+import 'package:eflutter/core/base/remote_data_base.dart';
 import 'package:eflutter/data/models/error_dna.dart';
 import 'package:eflutter/data/models/exam_attempt.dart';
 import 'package:eflutter/data/models/grammar/grammar_unit.dart';
@@ -30,6 +31,30 @@ class _ErrorDnaCardState extends State<ErrorDnaCard> {
   ErrorDnaAdvice? _advice;
   List<UnitSummary> _units = const [];
 
+  @override
+  void initState() {
+    super.initState();
+    _restore();
+  }
+
+  Future<void> _restore() async {
+    final attempt = widget.attempt;
+    try {
+      final user = await getIt<RemoteDataBase>().getMe();
+      final advice = await ErrorDnaCache.load(user.id, attempt);
+      if (advice == null || !mounted || _opened) return;
+      setState(() {
+        _advice = advice;
+        _opened = true;
+      });
+      final curriculum = await getIt<GrammarRepository>().getCurriculum();
+      if (!mounted || _loading) return;
+      setState(() => _units = curriculum.dataOrNull?.units ?? const []);
+    } catch (_) {
+      // The cache is optional; analysis remains available.
+    }
+  }
+
   Future<void> _analyze() async {
     if (_loading) return;
     setState(() {
@@ -37,19 +62,27 @@ class _ErrorDnaCardState extends State<ErrorDnaCard> {
       _loading = true;
       _error = null;
     });
-    final snapshot = ErrorDnaSnapshot.fromAttempt(widget.attempt);
+    final attempt = widget.attempt;
+    final snapshot = ErrorDnaSnapshot.fromAttempt(attempt);
     try {
       final curriculum = await getIt<GrammarRepository>().getCurriculum();
       final units = curriculum.dataOrNull?.units ?? <UnitSummary>[];
       final advice = await AiService().analyzeErrorDna(
         snapshot.toRequest(units),
       );
-      if (!mounted) return;
-      setState(() {
-        _units = units;
-        _advice = advice;
-        _loading = false;
-      });
+      if (mounted) {
+        setState(() {
+          _units = units;
+          _advice = advice;
+          _loading = false;
+        });
+      }
+      try {
+        final user = await getIt<RemoteDataBase>().getMe();
+        await ErrorDnaCache.save(user.id, attempt, advice);
+      } catch (_) {
+        // A local cache failure must not hide a successful AI result.
+      }
     } catch (_) {
       if (!mounted) return;
       setState(() {
@@ -120,9 +153,9 @@ class _ErrorDnaCardState extends State<ErrorDnaCard> {
                 ),
                 const SizedBox(height: 10),
               ],
-              if (snapshot.mistakes.length > 24)
+              if (snapshot.mistakes.length > 28)
                 const Text(
-                  'AI reviews up to 24 wrong answers; the statistics above include the full attempt.',
+                  'AI reviews up to 28 wrong answers; the statistics above include the full attempt.',
                 ),
               if (_loading)
                 const Padding(
