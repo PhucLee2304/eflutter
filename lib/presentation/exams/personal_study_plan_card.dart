@@ -27,11 +27,12 @@ class PersonalStudyPlanCard extends StatefulWidget {
 class _PersonalStudyPlanCardState extends State<PersonalStudyPlanCard> {
   ExamAttemptPage? _page;
   PersonalStudyPlan? _plan;
-  List<StudyPlanRecurringError> _recurringErrors = const [];
+  List<StudyPlanRecurringError> _partResults = const [];
   String? _error;
   bool _loadError = false;
   String? _cacheKey;
   String? _signature;
+  int? _userId;
   bool _checking = true;
   bool _creating = false;
   bool _hadPlan = false;
@@ -42,13 +43,24 @@ class _PersonalStudyPlanCardState extends State<PersonalStudyPlanCard> {
     _check();
   }
 
-  String _signatureOf(ExamAttemptPage page) => jsonEncode({
-    'total': page.total,
-    'attempts': [
-      for (final a in page.attempts)
-        [a.id, a.updatedAt?.toIso8601String(), a.score],
-    ],
-  });
+  String _signatureOf(ExamAttemptPage page, List<List<int>> dnaRevisions) =>
+      jsonEncode({
+        'total': page.total,
+        'attempts': [
+          for (final a in page.attempts)
+            [a.id, a.updatedAt?.toIso8601String(), a.score],
+        ],
+        if (dnaRevisions.isNotEmpty) 'errorDna': dnaRevisions,
+      });
+
+  Future<String> _currentSignature(ExamAttemptPage page, int userId) async {
+    final revisions = <List<int>>[];
+    for (final attempt in page.attempts) {
+      final revision = await ErrorDnaCache.revision(userId, attempt.id);
+      if (revision != null) revisions.add([attempt.id, revision]);
+    }
+    return _signatureOf(page, revisions);
+  }
 
   Future<void> _check() async {
     setState(() {
@@ -57,7 +69,7 @@ class _PersonalStudyPlanCardState extends State<PersonalStudyPlanCard> {
       _loadError = false;
       _page = null;
       _plan = null;
-      _recurringErrors = const [];
+      _partResults = const [];
     });
     try {
       final response = await getIt<Dio>().get(
@@ -78,13 +90,13 @@ class _PersonalStudyPlanCardState extends State<PersonalStudyPlanCard> {
       if (page.attempts.any((a) => !_isFullTest(a))) {
         throw StateError('Unexpected attempt in full test history');
       }
-      final signature = _signatureOf(page);
       final user = await getIt<RemoteDataBase>().getMe();
-      final cacheKey = 'personalStudyPlan:v2:${user.id}:${widget.examType}';
+      final signature = await _currentSignature(page, user.id);
+      final cacheKey = 'personalStudyPlan:v4:${user.id}:${widget.examType}';
       final raw = (await SharedPreferences.getInstance()).getString(cacheKey);
       PersonalStudyPlan? cached;
       var hadPlan = false;
-      var recurringErrors = <StudyPlanRecurringError>[];
+      var partResults = <StudyPlanRecurringError>[];
       if (raw != null) {
         try {
           final entry = jsonDecode(raw) as Map<String, dynamic>;
@@ -93,11 +105,17 @@ class _PersonalStudyPlanCardState extends State<PersonalStudyPlanCard> {
             cached = PersonalStudyPlan.fromJson(
               entry['plan'] as Map<String, dynamic>,
             );
-            recurringErrors =
-                (entry['recurringErrors'] as List<dynamic>? ?? const [])
-                    .whereType<Map<String, dynamic>>()
-                    .map(StudyPlanRecurringError.fromJson)
-                    .toList();
+            partResults = (entry['partResults'] as List<dynamic>? ?? const [])
+                .whereType<Map<String, dynamic>>()
+                .map(StudyPlanRecurringError.fromJson)
+                .toList();
+            if (partResults.isEmpty) {
+              partResults =
+                  (entry['recurringErrors'] as List<dynamic>? ?? const [])
+                      .whereType<Map<String, dynamic>>()
+                      .map(StudyPlanRecurringError.fromJson)
+                      .toList();
+            }
           }
         } catch (_) {
           // Ignore an invalid local cache and offer a fresh plan.
@@ -108,8 +126,9 @@ class _PersonalStudyPlanCardState extends State<PersonalStudyPlanCard> {
         _page = page;
         _signature = signature;
         _cacheKey = cacheKey;
+        _userId = user.id;
         _plan = cached;
-        _recurringErrors = recurringErrors;
+        _partResults = partResults;
         _hadPlan = hadPlan;
         _checking = false;
       });
@@ -146,8 +165,22 @@ class _PersonalStudyPlanCardState extends State<PersonalStudyPlanCard> {
       }
       final curriculum = await getIt<GrammarRepository>().getCurriculum();
       final evidence = StudyPlanEvidence(widget.examType, attempts);
+      final savedDna = <int, ErrorDnaAdvice>{};
+      final userId = _userId;
+      final signature = userId == null
+          ? _signature
+          : await _currentSignature(page, userId);
+      if (userId != null) {
+        for (final attempt in attempts) {
+          final advice = await ErrorDnaCache.load(userId, attempt);
+          if (advice != null) savedDna[attempt.id] = advice;
+        }
+      }
       final plan = await AiService().createStudyPlan(
-        evidence.toRequest(curriculum.dataOrNull?.units ?? const []),
+        evidence.toRequest(
+          curriculum.dataOrNull?.units ?? const [],
+          errorDnaByAttempt: savedDna,
+        ),
       );
       if (plan.overview.trim().isEmpty || plan.steps.isEmpty) {
         throw StateError('Empty study plan');
@@ -157,9 +190,9 @@ class _PersonalStudyPlanCardState extends State<PersonalStudyPlanCard> {
         await (await SharedPreferences.getInstance()).setString(
           key,
           jsonEncode({
-            'signature': _signature,
+            'signature': signature,
             'plan': plan.toJson(),
-            'recurringErrors': evidence.recurringErrors
+            'partResults': evidence.partResults
                 .map((item) => item.toJson())
                 .toList(),
           }),
@@ -168,7 +201,8 @@ class _PersonalStudyPlanCardState extends State<PersonalStudyPlanCard> {
       if (!mounted) return;
       setState(() {
         _plan = plan;
-        _recurringErrors = evidence.recurringErrors;
+        _signature = signature;
+        _partResults = evidence.partResults;
         _hadPlan = true;
         _creating = false;
       });
@@ -198,6 +232,13 @@ class _PersonalStudyPlanCardState extends State<PersonalStudyPlanCard> {
     final colors = Theme.of(context).colorScheme;
     final enough = attempts.length >= 3;
     final plan = _plan;
+    final partByCode = {for (final item in _partResults) item.part: item};
+    final partResults = widget.examType == 'TOEIC' && plan != null
+        ? [
+            for (var part = 1; part <= 7; part++)
+              partByCode['$part'] ?? StudyPlanRecurringError('$part'),
+          ]
+        : _partResults;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(18),
@@ -220,12 +261,14 @@ class _PersonalStudyPlanCardState extends State<PersonalStudyPlanCard> {
                   context,
                 ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
               ),
-              if (page != null && enough && plan == null)
+              if (page != null && enough)
                 FilledButton.icon(
                   onPressed: _creating || _checking ? null : _create,
                   icon: const Icon(Icons.auto_awesome, size: 18),
                   label: Text(
-                    _hadPlan ? 'Update study plan' : 'Create study plan',
+                    _hadPlan || plan != null
+                        ? 'Update study plan'
+                        : 'Create study plan',
                   ),
                 ),
             ],
@@ -298,21 +341,23 @@ class _PersonalStudyPlanCardState extends State<PersonalStudyPlanCard> {
                     'Some of these tests used the same exam. A higher score may partly reflect answers you remember, so try a new exam to check your progress.',
                   ),
                 ),
-              if (_recurringErrors.isNotEmpty) ...[
+              if (plan != null && partResults.isNotEmpty) ...[
                 const SizedBox(height: 14),
                 Text(
-                  'Questions to revisit',
+                  'Results by Part',
                   style: Theme.of(
                     context,
                   ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
                 ),
                 const SizedBox(height: 6),
-                for (final item in _recurringErrors.take(4))
+                for (final item in partResults)
                   Text(_mistakeSummary(item, attempts.length)),
                 const SizedBox(height: 4),
                 Text(
-                  _recurringErrors.first.attempts > 1
-                      ? 'This area came up in more than one test, so it may be worth reviewing first.'
+                  partResults.every((part) => part.attempts == 0)
+                      ? 'No incorrect or unanswered questions in these tests.'
+                      : partResults.any((part) => part.attempts > 1)
+                      ? 'Some Parts had errors in more than one test, so they may be worth reviewing first.'
                       : 'These questions are worth reviewing, but there is not yet a repeated pattern across tests.',
                 ),
               ],
@@ -380,12 +425,24 @@ String _areaName(String part) {
 }
 
 String _mistakeSummary(StudyPlanRecurringError item, int totalTests) {
+  final coveredTests = item.testedAttempts > 0
+      ? item.testedAttempts
+      : totalTests;
+  if (item.wrong == 0 && item.unanswered == 0) {
+    return 'In ${_areaName(item.part)}, there were no incorrect or unanswered questions across $coveredTests tests.';
+  }
   final counts = [
     if (item.wrong > 0)
-      '${item.wrong} incorrect ${item.wrong == 1 ? 'answer' : 'answers'}',
+      '${(item.wrong / coveredTests).toStringAsFixed(1)} incorrect answers',
     if (item.unanswered > 0)
-      '${item.unanswered} unanswered ${item.unanswered == 1 ? 'question' : 'questions'}',
+      '${(item.unanswered / coveredTests).toStringAsFixed(1)} unanswered questions',
   ];
-  return 'In ${_areaName(item.part)}, you had ${counts.join(' and ')} '
-      'across ${item.attempts} of the $totalTests tests reviewed.';
+  final answered = item.total - item.unanswered;
+  final wrongRate = item.total == 0
+      ? ''
+      : answered > 0
+      ? ' (${(item.wrong * 100 / answered).toStringAsFixed(1)}% incorrect among answered questions)'
+      : ' (no questions were answered)';
+  return 'In ${_areaName(item.part)}, you averaged ${counts.join(' and ')} per test$wrongRate; '
+      'errors appeared in ${item.attempts} of the $coveredTests tests covering this Part.';
 }

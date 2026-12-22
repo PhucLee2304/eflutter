@@ -123,7 +123,7 @@ class ErrorDnaSnapshot {
       'examType': examType,
       'parts': parts.map((part) => part.toJson()).toList(),
       'mistakes': sample
-          .take(24)
+          .take(28)
           .map(
             (item) => {
               'questionId': item.questionId,
@@ -172,6 +172,12 @@ class ErrorDnaGrammarRecommendation {
   final String reason;
   final List<int> questionIds;
 
+  Map<String, dynamic> toJson() => {
+    'unitId': unitId,
+    'reason': reason,
+    'questionIds': questionIds,
+  };
+
   factory ErrorDnaGrammarRecommendation.fromJson(Map<String, dynamic> json) =>
       ErrorDnaGrammarRecommendation(
         (json['unitId'] as num).toInt(),
@@ -189,6 +195,12 @@ class ErrorDnaAdvice {
   final String summary;
   final List<String> nextSteps;
   final List<ErrorDnaGrammarRecommendation> grammar;
+
+  Map<String, dynamic> toJson() => {
+    'summary': summary,
+    'nextSteps': nextSteps,
+    'grammar': grammar.map((item) => item.toJson()).toList(),
+  };
 
   factory ErrorDnaAdvice.fromJson(Map<String, dynamic> json) => ErrorDnaAdvice(
     json['summary'] as String? ?? '',

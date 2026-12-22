@@ -1,13 +1,23 @@
 import 'package:dio/dio.dart';
 import 'package:eflutter/core/di/injection.dart';
+import 'package:eflutter/core/base/remote_data_base.dart';
 import 'package:eflutter/data/data_sources/ai_remote_data.dart';
 import 'package:eflutter/data/data_sources/grammar_remote_data.dart';
 import 'package:eflutter/data/models/exam_attempt.dart';
 import 'package:eflutter/data/models/grammar/grammar_unit.dart';
+import 'package:eflutter/data/models/user.dart';
+import 'package:eflutter/data/services/ai_service.dart';
 import 'package:eflutter/data/repositories/grammar_repository.dart';
 import 'package:eflutter/presentation/exams/error_dna_card.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+class _UserRemote extends Fake implements RemoteDataBase {
+  @override
+  Future<User> getMe() async =>
+      const User(id: 10, email: 'learner@example.com', name: 'Learner');
+}
 
 class _GrammarData implements GrammarRemoteData {
   @override
@@ -26,6 +36,7 @@ class _GrammarData implements GrammarRemoteData {
 
 void main() {
   testWidgets('AI is requested only after Analyze is tapped', (tester) async {
+    SharedPreferences.setMockInitialValues({});
     var calls = 0;
     final dio = Dio();
     dio.interceptors.add(
@@ -53,11 +64,13 @@ void main() {
       ),
     );
     getIt.registerSingleton<AiRemoteData>(AiRemoteData(dio));
+    getIt.registerSingleton<RemoteDataBase>(_UserRemote());
     getIt.registerSingleton<GrammarRepository>(
       GrammarRepository(_GrammarData()),
     );
     addTearDown(() async {
       await getIt.unregister<AiRemoteData>();
+      await getIt.unregister<RemoteDataBase>();
       await getIt.unregister<GrammarRepository>();
     });
 
@@ -92,18 +105,17 @@ void main() {
       ],
     });
     int? tappedQuestion;
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: SingleChildScrollView(
-            child: ErrorDnaCard(
-              attempt: attempt,
-              onQuestionTap: (id) => tappedQuestion = id,
-            ),
+    Widget card() => MaterialApp(
+      home: Scaffold(
+        body: SingleChildScrollView(
+          child: ErrorDnaCard(
+            attempt: attempt,
+            onQuestionTap: (id) => tappedQuestion = id,
           ),
         ),
       ),
     );
+    await tester.pumpWidget(card());
     expect(calls, 0);
     expect(find.text('Cần ôn cấu trúc câu.'), findsNothing);
 
@@ -116,5 +128,13 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Question 102'));
     expect(tappedQuestion, 12);
+    expect((await ErrorDnaCache.load(10, attempt))?.summary, isNotEmpty);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pumpWidget(card());
+    await tester.pump();
+    await tester.pumpAndSettle();
+    expect(find.text('AI insights'), findsOneWidget);
+    expect(calls, 1);
   });
 }

@@ -73,4 +73,45 @@ void main() {
       expect((snapshot.toRequest([])['mistakes'] as List).length, 1);
     },
   );
+
+  test('sends up to 28 wrong answers while keeping Part 5 examples', () {
+    final attempt = ExamAttempt.fromJson({
+      'id': 2,
+      'examId': 3,
+      'exam': {'id': 3, 'title': 'TOEIC', 'type': 'TOEIC'},
+      'mode': 'TEST',
+      'status': 'SUBMITTED',
+      'sections': [
+        {
+          'id': 1,
+          'code': 'FULL',
+          'title': 'Full exam',
+          'questions': [
+            for (var i = 0; i < 30; i++)
+              {
+                'id': i + 1,
+                'part': i < 25 ? '1' : '5',
+                'selectedOptionId': 2,
+                'correctOptionId': 1,
+                'isCorrect': false,
+                'content': 'Question ${i + 1}',
+                'explanation': 'Explanation ${i + 1}',
+                'options': [
+                  {'id': 1, 'key': 'A', 'content': 'correct'},
+                  {'id': 2, 'key': 'B', 'content': 'wrong'},
+                ],
+              },
+          ],
+        },
+      ],
+    });
+
+    final snapshot = ErrorDnaSnapshot.fromAttempt(attempt);
+    final sent = (snapshot.toRequest([])['mistakes'] as List)
+        .cast<Map<String, dynamic>>();
+    expect(snapshot.mistakes.length, 30);
+    expect(sent.length, 28);
+    expect(sent.where((item) => item['part'] == '5').length, 5);
+    expect(sent.where((item) => item['part'] == '1').length, 23);
+  });
 }
