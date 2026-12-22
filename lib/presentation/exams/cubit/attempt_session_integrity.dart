@@ -92,6 +92,11 @@ mixin _AttemptIntegrity on Cubit<AttemptSessionState> {
   /// Học sinh xác nhận tiếp tục bài trên thiết bị này (SESSION_TAKEOVER_REQUIRED).
   void takeoverSession() => _claimSession(takeover: true);
 
+  /// Gửi yêu cầu giữ bài lên server (ATTEMPT_SESSION_CLAIM), để chỉ một tab được làm bài.
+  /// - Gửi kèm mã phiên cũ (nếu có) để khi F5 server biết vẫn là người đó.
+  /// - takeover = true: học sinh bấm "Continue here" để làm tiếp trên máy này.
+  /// - Mất kết nối: chưa gửi, khi kết nối lại sẽ tự gửi.
+  /// Server trả lời được xử lý ở [_onClaimResult].
   void _claimSession({bool takeover = false}) {
     final attempt = state.attempt;
     if (_closing || attempt == null || !_isProctoredActive) return;
@@ -243,6 +248,9 @@ mixin _AttemptIntegrity on Cubit<AttemptSessionState> {
     }
   }
 
+  /// Gửi một sự kiện giám sát lên server qua WebSocket (ATTEMPT_INTEGRITY_EVENT).
+  /// Reporter gọi hàm này: gửi ngay khi có chủ phiên, hoặc gửi bù với replayed = true sau claim.
+  /// Ghi lại requestId → eventId để khi server trả ACK, [_onEventResult] biết xoá sự kiện nào.
   void _sendIntegrityEvent(AttemptIntegrityEvent event, {required bool replayed}) {
     final requestId = _socket.sendIntegrityEvent(
       attemptId: event.attemptId,
@@ -282,10 +290,18 @@ mixin _AttemptIntegrity on Cubit<AttemptSessionState> {
     }
   }
 
+  /// Bắt đầu theo dõi học sinh rời màn, gọi sau khi giữ bài (claim) thành công.
+  /// - IntegrityMonitor nghe trình duyệt và lọc nhiễu, IntegrityAwayTracker gộp thành từng lần rời.
+  /// - Mỗi lần rời sinh một cặp AWAY_START / AWAY_END; copy/paste sinh COPY / PASTE.
+  /// - Sự kiện chỉ được đưa vào hàng đợi của [_reporter], việc gửi lên server do reporter lo.
   void _startMonitor(int attemptId) {
+    // Đã đang theo dõi (claim lại sau F5, mạng chập) thì không tạo thêm bộ theo dõi thứ hai.
     if (_awayTracker != null) return;
     final tracker = IntegrityAwayTracker(
+      // Quay lại phải ổn định 1,5 giây mới tính là đã về,
+      // để focus nhấp nháy không tách thành nhiều lần.
       settle: _awaySettle,
+      // Bắt đầu rời: tạo AWAY_START (có eventId riêng) và nhớ id để AWAY_END trỏ về.
       onStart: (at) {
         final event = AttemptIntegrityEvent(
           type: AttemptIntegrityEventType.awayStart,
@@ -295,6 +311,8 @@ mixin _AttemptIntegrity on Cubit<AttemptSessionState> {
         _awayStartEventId = event.eventId;
         _reporter.report(event);
       },
+      // Kết thúc rời: tạo AWAY_END trỏ về AWAY_START, kèm thời gian rời đo ở máy học sinh.
+      // Không có AWAY_START tương ứng (đã bị xoá khi dừng giám sát) thì bỏ qua.
       onEnd: (episode) {
         final startEventId = _awayStartEventId;
         _awayStartEventId = null;
@@ -311,6 +329,7 @@ mixin _AttemptIntegrity on Cubit<AttemptSessionState> {
       },
     );
     _awayTracker = tracker;
+    // Bắt đầu nghe trình duyệt (ẩn tab, blur/focus, beforeunload, copy/paste) và đẩy vào tracker.
     _monitor.start(
       tracker: tracker,
       onClipboard: (type) => _reporter.report(
